@@ -1,0 +1,21 @@
+\babel@toc {spanish}{}\relax 
+\beamer@sectionintoc {1}{Panorama y base formal}{3}{0}{1}
+\beamer@subsectionintoc {1}{1}{Idea central}{4}{0}{1}
+\beamer@subsectionintoc {1}{2}{Vocabulario básico}{6}{0}{1}
+\beamer@sectionintoc {2}{Método simbólico para clases no etiquetadas}{7}{0}{2}
+\beamer@subsectionintoc {2}{1}{Transferencia a OGF}{8}{0}{2}
+\beamer@subsectionintoc {2}{2}{Ejemplos fundamentales}{9}{0}{2}
+\beamer@sectionintoc {3}{Método simbólico para clases etiquetadas}{11}{0}{3}
+\beamer@subsectionintoc {3}{1}{EGF y producto estrella}{12}{0}{3}
+\beamer@subsectionintoc {3}{2}{Teorema de transferencia etiquetado}{13}{0}{3}
+\beamer@subsectionintoc {3}{3}{Permutaciones y ciclos}{14}{0}{3}
+\beamer@subsectionintoc {3}{4}{Desarreglos}{15}{0}{3}
+\beamer@sectionintoc {4}{Parámetros combinatorios}{16}{0}{4}
+\beamer@subsectionintoc {4}{1}{BGF bivariadas}{17}{0}{4}
+\beamer@subsectionintoc {4}{2}{Ejemplos con parámetros}{18}{0}{4}
+\beamer@sectionintoc {5}{Transferencias analíticas y asintótica}{20}{0}{5}
+\beamer@subsectionintoc {5}{1}{Teorema principal de asintótica}{21}{0}{5}
+\beamer@subsectionintoc {5}{2}{Asintóticos y complejidad}{22}{0}{5}
+\beamer@sectionintoc {6}{Ejemplo aplicativo}{24}{0}{6}
+\beamer@subsectionintoc {6}{1}{Modelado del problema}{25}{0}{6}
+\beamer@subsectionintoc {6}{2}{Algoritmo y complejidad}{27}{0}{6}
