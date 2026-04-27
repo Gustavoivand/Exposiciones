@@ -1,0 +1,10 @@
+\babel@toc {spanish}{}\relax 
+\beamer@sectionintoc {1}{Divide y vencerás}{3}{0}{1}
+\beamer@subsectionintoc {1}{1}{Multiplicación de enteros grandes}{5}{0}{1}
+\beamer@subsectionintoc {1}{2}{Multiplicación de matrices}{13}{0}{1}
+\beamer@subsectionintoc {1}{3}{Transformada rápida de Fourier}{24}{0}{1}
+\beamer@sectionintoc {2}{Programación dinámica}{32}{0}{2}
+\beamer@subsectionintoc {2}{1}{Ordenación de multiplicación de matrices}{34}{0}{2}
+\beamer@subsectionintoc {2}{2}{Optimal Binary Search Tree}{42}{0}{2}
+\beamer@subsectionintoc {2}{3}{Alternating Coin Game}{51}{0}{2}
+\beamer@sectionintoc {3}{Comparación global}{59}{0}{3}

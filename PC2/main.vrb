@@ -1,0 +1,21 @@
+\frametitle{Coin Game: código Python}
+\begin{lstlisting}
+def alternating_coin_game(coins):
+    n = len(coins)
+    dp = [[0] * n for _ in range(n)]
+
+    for i in range(n):
+        dp[i][i] = coins[i]
+
+    for L in range(2, n + 1):
+        for i in range(n - L + 1):
+            j = i + L - 1
+            take_left = coins[i] - dp[i + 1][j]
+            take_right = coins[j] - dp[i][j - 1]
+            dp[i][j] = max(take_left, take_right)
+
+    total = sum(coins)
+    return (total + dp[0][n - 1]) // 2
+
+print(alternating_coin_game([8, 15, 3, 7]))
+\end{lstlisting}

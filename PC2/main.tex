@@ -1,0 +1,1150 @@
+\documentclass{beamer}%Tipo de cocumento
+\usetheme{Madrid}%Tema
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[spanish]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{tikz}
+\usetikzlibrary{positioning,calc,babel}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{upquote}
+\usepackage{booktabs}
+\usepackage{caption}
+\usepackage{graphicx}
+\usepackage{url}
+\usepackage{mwe}
+\usepackage{listings}
+
+\lstset{
+  language=Python,
+  basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\color{blue},
+  commentstyle=\color{gray},
+  stringstyle=\color{teal},
+  showstringspaces=false,
+  breaklines=true,
+  frame=single
+}
+
+\setbeamertemplate{navigation symbols}{}
+%\setbeamertemplate{footline}[frame number]
+\captionsetup{font=scriptsize}
+
+
+\newcommand\NomAlUno{Delgado Romero, Gustavo}
+\newcommand\SigAlUno{D., G.}
+\newcommand\NomAlDos{Quintanilla Quispe, Dylan}
+\newcommand\SigAlDos{Q., D.}
+\newcommand\NomAlTres{Huanca Figueroa, Sergio}
+\newcommand\SigAlTres{H., S.}
+
+
+\titlegraphic { 
+\begin{tikzpicture}[overlay,remember picture]
+    \node[left=0.3cm] at (current page.333){
+        \includegraphics[width=3cm]{imagenes/logo UNI.jpg}
+    };
+\end{tikzpicture}
+}
+
+\title[D.V. y P.D.]{Divide y vencerás y programación dinámica}
+\author[\SigAlUno \and \SigAlDos \and \SigAlTres]{\NomAlUno \inst{1} \and \NomAlDos \inst{2} \and \NomAlTres \inst{3}}
+\institute[UNI-FC]{
+  \inst{}%
+  Facultad de Ciencias\\Escuela profesional de Ciencias de la computación\\
+  Universidad Nacional de Ingeniería
+}
+
+\date{06 de abril de 2026}
+
+
+
+
+
+\AtBeginSection[]{
+\begin{frame}{Ruta de la exposición}
+\tableofcontents[currentsection,hideallsubsections]
+\end{frame}
+}
+
+\begin{document}
+
+\begin{frame}[plain]
+\titlepage
+\end{frame}
+
+\begin{frame}{Contenido}
+\tableofcontents[hideallsubsections]
+\end{frame}
+
+
+\section{Divide y vencerás}
+
+\begin{frame}{Índice de sección}
+  \tableofcontents[currentsection]
+\end{frame}
+
+\subsection{Multiplicación de enteros grandes}
+
+\begin{frame}{Karatsuba: planteamiento y definiciones}
+\begin{block}{Problema}
+Sean $x$ e $y$ dos enteros no negativos. Se desea calcular el producto:
+\[
+P=xy.
+\]
+\end{block}
+
+\begin{description}
+  \item[$x,y$] Enteros de entrada.
+  \item[$P$] Producto buscado de $x$ por $y$.
+  \item[$n$] Máximo número de dígitos entre $x$ e $y$.
+  \item[$B$] Base de representación numérica; en decimal, $B=10$.
+  \item[$m$] Mitad inferior del número de dígitos: $m=\lfloor n/2\rfloor$.
+  \item[$x_1,x_0$] Parte alta y baja de $x$, definidas por $x=x_1B^m+x_0$.
+  \item[$y_1,y_0$] Parte alta y baja de $y$, definidas por $y=y_1B^m+y_0$.
+\end{description}
+\end{frame}
+
+\begin{frame}{Karatsuba: idea algorítmica}
+\begin{block}{Descomposición clásica}
+\small
+\[
+xy=x_1y_1B^{2m}+(x_1y_0+x_0y_1)B^m+x_0y_0.
+\]
+Esta forma usa cuatro productos de tamaño aproximado $n/2$.
+\end{block}
+
+\begin{block}{Reducción de Karatsuba}
+\small
+Definimos:
+\[
+z_2=x_1y_1,\qquad z_0=x_0y_0,
+\]
+\[
+z_1=(x_1+x_0)(y_1+y_0)-z_2-z_0.
+\]
+Entonces:
+\[
+xy=z_2B^{2m}+z_1B^m+z_0.
+\]
+Así se reemplazan cuatro productos recursivos por tres.
+\end{block}
+\end{frame}
+
+\begin{frame}{Karatsuba: pseudocódigo por fuerza bruta}
+\begin{block}{Algoritmo: multiplicación clásica dígito a dígito}
+\small
+\textbf{Entrada:} enteros $x,y$ con a lo más $n$ dígitos.\\
+\textbf{Salida:} producto $P=xy$.
+\begin{enumerate}
+  \item Escribir $x$ como dígitos $a_0,a_1,\dots,a_{n-1}$.
+  \item Escribir $y$ como dígitos $b_0,b_1,\dots,b_{n-1}$.
+  \item Crear un arreglo $c_0,c_1,\dots,c_{2n-1}$ inicializado en cero.
+  \item Para cada $i=0,\dots,n-1$:
+  \begin{enumerate}
+    \item Para cada $j=0,\dots,n-1$:
+    \[
+    c_{i+j}=c_{i+j}+a_ib_j.
+    \]
+  \end{enumerate}
+  \item Propagar acarreos y reconstruir $P$.
+\end{enumerate}
+\end{block}
+\end{frame}
+
+\begin{frame}{Karatsuba: pseudocódigo propuesto}
+\begin{block}{Algoritmo: Karatsuba}
+\small
+\textbf{Entrada:} enteros $x,y$.\\
+\textbf{Salida:} producto $P=xy$.
+\begin{enumerate}
+  \item Si $x$ o $y$ tiene un solo dígito, retornar $xy$.
+  \item Calcular $n$ y $m=\lfloor n/2\rfloor$.
+  \item Dividir $x=x_1B^m+x_0$ y $y=y_1B^m+y_0$.
+  \item Calcular recursivamente $z_2=x_1y_1$ y $z_0=x_0y_0$.
+  \item Calcular recursivamente $q=(x_1+x_0)(y_1+y_0)$.
+  \item Obtener $z_1=q-z_2-z_0$.
+  \item Retornar $z_2B^{2m}+z_1B^m+z_0$.
+\end{enumerate}
+\end{block}
+\end{frame}
+
+\begin{frame}{Karatsuba: complejidad de fuerza bruta}
+\begin{block}{Análisis paso a paso}
+\small
+\begin{enumerate}
+  \item Hay $n$ dígitos en $x$ y $n$ dígitos en $y$, rellenando con ceros si hace falta.
+  \item Cada dígito de $x$ se multiplica por cada dígito de $y$.
+  \item El número de productos elementales es $n\cdot n=n^2$.
+  \item La propagación de acarreos cuesta $\Theta(n)$.
+  \item Por tanto, el costo total es $\Theta(n^2)$.
+\end{enumerate}
+\end{block}
+\end{frame}
+
+\begin{frame}{Karatsuba: complejidad del método propuesto}
+\begin{block}{Análisis paso a paso}
+\small
+\begin{enumerate}
+  \item En cada nivel se generan $3$ llamadas recursivas de tamaño $n/2$.
+  \item En el nivel $k$ hay $3^k$ subproblemas, cada uno de tamaño $n/2^k$.
+  \item El trabajo no recursivo por subproblema es lineal en su tamaño.
+  \item El trabajo del nivel $k$ es $3^k(n/2^k)=n(3/2)^k$.
+  \item La recursión termina cuando $n/2^k=1$, por lo que $k=\log_2 n$.
+  \item Sumando los niveles, el término dominante es:
+  \[
+  n\left(\frac{3}{2}\right)^{\log_2 n}=n^{\log_2 3}.
+  \]
+  \item Entonces:
+  \[
+  T(n)=\Theta(n^{\log_2 3})\approx \Theta(n^{1.585}).
+  \]
+\end{enumerate}
+\end{block}
+\end{frame}
+
+\begin{frame}{Karatsuba: comparación}
+\begin{table}
+\centering
+\small
+\begin{tabular}{lll}
+\toprule
+Método & Estrategia & Complejidad \\
+\midrule
+Fuerza bruta & Multiplicar todos los pares de dígitos & $\Theta(n^2)$ \\
+Karatsuba & Reemplazar 4 productos por 3 & $\Theta(n^{\log_2 3})$ \\
+\bottomrule
+\end{tabular}
+\caption{Comparación para multiplicación de enteros grandes.}
+\end{table}
+
+\begin{block}{Lectura comparativa}
+Karatsuba mejora el orden asintótico porque reduce la cantidad de productos recursivos. La fuerza bruta es más simple, pero su crecimiento cuadrático domina para entradas grandes.
+\end{block}
+\end{frame}
+
+\begin{frame}[fragile]{Karatsuba: código Python}
+\begin{lstlisting}
+def karatsuba(x: int, y: int) -> int:
+    if x < 10 or y < 10:
+        return x * y
+
+    n = max(len(str(abs(x))), len(str(abs(y))))
+    m = n // 2
+    base = 10 ** m
+
+    x1, x0 = divmod(x, base)
+    y1, y0 = divmod(y, base)
+
+    z2 = karatsuba(x1, y1)
+    z0 = karatsuba(x0, y0)
+    q = karatsuba(x1 + x0, y1 + y0)
+    z1 = q - z2 - z0
+
+    return z2 * (base ** 2) + z1 * base + z0
+
+print(karatsuba(12345678, 87654321))
+\end{lstlisting}
+\end{frame}
+
+\subsection{Multiplicación de matrices}
+
+\begin{frame}{Strassen: planteamiento y definiciones}
+\begin{block}{Problema}
+Sean $A$ y $B$ matrices cuadradas reales de orden $n$. Se desea calcular:
+\[
+C=AB.
+\]
+\end{block}
+
+\begin{description}
+  \item[$A,B$] Matrices de entrada en $\mathbb{R}^{n\times n}$.
+  \item[$C$] Matriz producto en $\mathbb{R}^{n\times n}$.
+  \item[$n$] Orden de las matrices.
+  \item[$i,j,k$] Índices enteros usados para filas, columnas y sumas internas.
+  \item[$a_{ik}$] Entrada escalar de $A$ en fila $i$ y columna $k$.
+  \item[$b_{kj}$] Entrada escalar de $B$ en fila $k$ y columna $j$.
+  \item[$c_{ij}$] Entrada de $C$ definida por $c_{ij}=\sum_{k=1}^{n}a_{ik}b_{kj}$.
+\end{description}
+\end{frame}
+
+\begin{frame}{Strassen: bloques y variables auxiliares}
+\small
+Para aplicar divide y vencerás, suponemos inicialmente que $n$ es potencia de dos. Si no lo es, puede rellenarse con filas y columnas de ceros.
+
+\begin{block}{Partición en bloques}
+\[
+A=\begin{pmatrix}A_{11}&A_{12}\\A_{21}&A_{22}\end{pmatrix},\qquad
+B=\begin{pmatrix}B_{11}&B_{12}\\B_{21}&B_{22}\end{pmatrix}.
+\]
+Cada bloque tiene tamaño $(n/2)\times(n/2)$.
+\end{block}
+
+\begin{description}
+  \item[$A_{rs},B_{rs}$] Bloques de las matrices, con $r,s\in\{1,2\}$.
+  \item[$M_1,\dots,M_7$] Productos auxiliares de Strassen.
+  \item[$C_{11},C_{12},C_{21},C_{22}$] Bloques de la matriz producto $C$.
+\end{description}
+\end{frame}
+
+\begin{frame}{Strassen: pseudocódigo por fuerza bruta}
+\begin{block}{Algoritmo: multiplicación clásica}
+\small
+\textbf{Entrada:} matrices $A,B\in\mathbb{R}^{n\times n}$.\\
+\textbf{Salida:} matriz $C=AB$.
+\begin{enumerate}
+  \item Crear $C\in\mathbb{R}^{n\times n}$ con todas sus entradas en cero.
+  \item Para cada fila $i=1,\dots,n$:
+  \begin{enumerate}
+    \item Para cada columna $j=1,\dots,n$:
+    \begin{enumerate}
+      \item Para cada índice interno $k=1,\dots,n$:
+      \[
+      c_{ij}=c_{ij}+a_{ik}b_{kj}.
+      \]
+    \end{enumerate}
+  \end{enumerate}
+  \item Retornar $C$.
+\end{enumerate}
+\end{block}
+\end{frame}
+
+\begin{frame}{Strassen: pseudocódigo propuesto}
+\begin{block}{Algoritmo: Strassen}
+\small
+\textbf{Entrada:} matrices cuadradas $A,B$.\\
+\textbf{Salida:} matriz $C=AB$.
+\begin{enumerate}
+  \item Si $n=1$, retornar el producto escalar $AB$.
+  \item Dividir $A$ y $B$ en cuatro bloques de tamaño $n/2$.
+  \item Calcular siete productos auxiliares $M_1,\dots,M_7$.
+  \item Construir $C_{11},C_{12},C_{21},C_{22}$ usando sumas y restas de los $M_r$.
+  \item Unir los cuatro bloques para obtener $C$.
+\end{enumerate}
+\end{block}
+\end{frame}
+
+\begin{frame}[allowframebreaks]{Strassen: fórmulas}
+\small
+\[
+M_1=(A_{11}+A_{22})(B_{11}+B_{22})
+\]
+\[
+M_2=(A_{21}+A_{22})B_{11}
+\]
+\[
+M_3=A_{11}(B_{12}-B_{22})
+\]
+\[
+M_4=A_{22}(B_{21}-B_{11})
+\]
+\[
+M_5=(A_{11}+A_{12})B_{22}
+\]
+\[
+M_6=(A_{21}-A_{11})(B_{11}+B_{12})
+\]
+\[
+M_7=(A_{12}-A_{22})(B_{21}+B_{22})
+\]
+
+\framebreak
+
+\[
+C_{11}=M_1+M_4-M_5+M_7
+\]
+\[
+C_{12}=M_3+M_5
+\]
+\[
+C_{21}=M_2+M_4
+\]
+\[
+C_{22}=M_1-M_2+M_3+M_6
+\]
+\end{frame}
+
+\begin{frame}{Strassen: complejidad de fuerza bruta}
+\begin{block}{Análisis paso a paso}
+\small
+\begin{enumerate}
+  \item Hay $n^2$ entradas $c_{ij}$ por calcular.
+  \item Cada entrada requiere una suma de $n$ productos $a_{ik}b_{kj}$.
+  \item Cada producto y suma elemental cuesta $\Theta(1)$.
+  \item Tiempo total:
+  \[
+  n^2\cdot n=\Theta(n^3).
+  \]
+  \item La matriz resultado ocupa $\Theta(n^2)$ espacio adicional.
+\end{enumerate}
+\end{block}
+\end{frame}
+
+\begin{frame}{Strassen: complejidad del método propuesto}
+\begin{block}{Análisis paso a paso}
+\scriptsize
+\begin{enumerate}
+  \item En cada nivel se generan $7$ multiplicaciones recursivas de tamaño $n/2$.
+  \item En el nivel $k$ hay $7^k$ subproblemas de tamaño $n/2^k$.
+  \item Las sumas y restas por subproblema cuestan $\Theta((n/2^k)^2)$.
+  \item El trabajo del nivel $k$ es:
+  \[
+  7^k\left(\frac{n}{2^k}\right)^2=n^2\left(\frac{7}{4}\right)^k.
+  \]
+  \item La recursión termina cuando $k=\log_2 n$.
+  \item Sumando niveles, el término dominante es:
+  \[
+  n^2\left(\frac{7}{4}\right)^{\log_2 n}=n^{\log_2 7}.
+  \]
+  \item Por tanto, $T(n)=\Theta(n^{\log_2 7})\approx\Theta(n^{2.807})$.
+\end{enumerate}
+\end{block}
+\end{frame}
+
+\begin{frame}{Strassen: comparación}
+\begin{table}
+\centering
+\small
+\begin{tabular}{lll}
+\toprule
+Método & Estrategia & Complejidad \\
+\midrule
+Fuerza bruta & Tres bucles anidados & $\Theta(n^3)$ \\
+Strassen & Reemplazar 8 productos por 7 & $\Theta(n^{\log_2 7})$ \\
+\bottomrule
+\end{tabular}
+\caption{Comparación para multiplicación de matrices cuadradas.}
+\end{table}
+
+\begin{block}{Lectura comparativa}
+Strassen mejora el orden asintótico, pero aumenta sumas, restas y uso de memoria. En la práctica suele usarse un esquema híbrido: Strassen para tamaños grandes y multiplicación clásica para tamaños pequeños.
+\end{block}
+\end{frame}
+
+\begin{frame}[fragile,allowframebreaks]{Strassen: código Python}
+\begin{lstlisting}
+import numpy as np
+
+def strassen(A, B):
+    A = np.array(A)
+    B = np.array(B)
+    n = A.shape[0]
+
+    if n == 1:
+        return A * B
+
+    k = n // 2
+    A11, A12 = A[:k, :k], A[:k, k:]
+    A21, A22 = A[k:, :k], A[k:, k:]
+    B11, B12 = B[:k, :k], B[:k, k:]
+    B21, B22 = B[k:, :k], B[k:, k:]
+
+    M1 = strassen(A11 + A22, B11 + B22)
+    M2 = strassen(A21 + A22, B11)
+    M3 = strassen(A11, B12 - B22)
+    M4 = strassen(A22, B21 - B11)
+    M5 = strassen(A11 + A12, B22)
+    M6 = strassen(A21 - A11, B11 + B12)
+    M7 = strassen(A12 - A22, B21 + B22)
+
+    C11 = M1 + M4 - M5 + M7
+    C12 = M3 + M5
+    C21 = M2 + M4
+    C22 = M1 - M2 + M3 + M6
+
+    return np.vstack((np.hstack((C11, C12)),
+                      np.hstack((C21, C22))))
+
+A = [[1, 2], [3, 4]]
+B = [[5, 6], [7, 8]]
+print(strassen(A, B))
+\end{lstlisting}
+\end{frame}
+
+\subsection{Transformada rápida de Fourier}
+
+\begin{frame}{FFT: planteamiento y definiciones}
+\begin{block}{Problema}
+Sea $a=(a_0,a_1,\dots,a_{n-1})$ un vector de números complejos. Se desea calcular su transformada discreta de Fourier:
+\[
+A_k=\sum_{j=0}^{n-1}a_j\omega_n^{jk}.
+\]
+\end{block}
+
+\begin{description}
+  \item[$a_j$] Coeficiente de entrada en la posición $j$.
+  \item[$n$] Longitud del vector; en FFT radix-2 se asume $n=2^m$.
+  \item[$m$] Entero no negativo tal que $n=2^m$.
+  \item[$j,k$] Índices enteros entre $0$ y $n-1$.
+  \item[$i$] Unidad imaginaria, con $i^2=-1$.
+  \item[$\omega_n$] Raíz $n$-ésima: $\omega_n=e^{-2\pi i/n}$.
+  \item[$A_k$] Componente $k$ de la DFT.
+\end{description}
+\end{frame}
+
+\begin{frame}{FFT: variables de división}
+\begin{description}
+  \item[$a^{(e)}$] Vector de coeficientes en posiciones pares: $a_0,a_2,a_4,\dots$.
+  \item[$a^{(o)}$] Vector de coeficientes en posiciones impares: $a_1,a_3,a_5,\dots$.
+  \item[$E_k$] Componente $k$ de la DFT de $a^{(e)}$.
+  \item[$O_k$] Componente $k$ de la DFT de $a^{(o)}$.
+\end{description}
+
+\begin{block}{Relación clave}
+\[
+A_k=E_k+\omega_n^kO_k,
+\qquad
+A_{k+n/2}=E_k-\omega_n^kO_k.
+\]
+Esta identidad permite reutilizar resultados de tamaño $n/2$.
+\end{block}
+\end{frame}
+
+\begin{frame}{DFT: pseudocódigo por fuerza bruta}
+\begin{block}{Algoritmo: DFT directa}
+\small
+\textbf{Entrada:} vector $a$ de longitud $n$.\\
+\textbf{Salida:} vector transformado $A$.
+\begin{enumerate}
+  \item Crear un vector $A$ de longitud $n$.
+  \item Para cada $k=0,\dots,n-1$:
+  \begin{enumerate}
+    \item Inicializar $A_k=0$.
+    \item Para cada $j=0,\dots,n-1$:
+    \[
+    A_k=A_k+a_j\omega_n^{jk}.
+    \]
+  \end{enumerate}
+  \item Retornar $A$.
+\end{enumerate}
+\end{block}
+\end{frame}
+
+\begin{frame}{FFT: pseudocódigo propuesto}
+\begin{block}{Algoritmo: FFT radix-2}
+\small
+\textbf{Entrada:} vector $a$ de longitud $n=2^m$.\\
+\textbf{Salida:} DFT de $a$.
+\begin{enumerate}
+  \item Si $n=1$, retornar $a$.
+  \item Separar $a$ en $a^{(e)}$ y $a^{(o)}$.
+  \item Calcular $E=\operatorname{FFT}(a^{(e)})$ y $O=\operatorname{FFT}(a^{(o)})$.
+  \item Para $k=0,\dots,n/2-1$, calcular:
+  \[
+  A_k=E_k+\omega_n^kO_k,
+  \]
+  \[
+  A_{k+n/2}=E_k-\omega_n^kO_k.
+  \]
+  \item Retornar $A$.
+\end{enumerate}
+\end{block}
+\end{frame}
+
+\begin{frame}[allowframebreaks]{FFT: complejidad paso a paso}
+\begin{block}{DFT directa}
+\small
+\begin{enumerate}
+  \item Hay $n$ valores $A_k$ por calcular.
+  \item Cada $A_k$ requiere sumar $n$ términos.
+  \item Cada término usa una multiplicación por una potencia de $\omega_n$.
+  \item Tiempo total:
+  \[
+  n\cdot n=\Theta(n^2).
+  \]
+  \item El vector de salida requiere $\Theta(n)$ espacio.
+\end{enumerate}
+\end{block}
+
+\framebreak
+
+\begin{block}{FFT radix-2}
+\small
+\begin{enumerate}
+  \item En cada nivel se resuelven dos subproblemas de tamaño $n/2$.
+  \item En el nivel $k$ hay $2^k$ subproblemas de tamaño $n/2^k$.
+  \item La combinación procesa todos los elementos del nivel una sola vez.
+  \item Por ello, cada nivel cuesta $\Theta(n)$.
+  \item La recursión termina cuando $n/2^k=1$, de modo que $k=\log_2 n$.
+  \item Hay $\log_2 n$ niveles.
+  \item Tiempo total:
+  \[
+  \Theta(n)\cdot\Theta(\log n)=\Theta(n\log n).
+  \]
+\end{enumerate}
+\end{block}
+\end{frame}
+
+\begin{frame}{FFT: comparación}
+\begin{table}
+\centering
+\small
+\begin{tabular}{lll}
+\toprule
+Método & Estrategia & Complejidad \\
+\midrule
+DFT directa & Evaluar cada suma completa & $\Theta(n^2)$ \\
+FFT & Separar pares e impares & $\Theta(n\log n)$ \\
+\bottomrule
+\end{tabular}
+\caption{Comparación entre DFT directa y FFT.}
+\end{table}
+
+\begin{block}{Lectura comparativa}
+La FFT mejora la DFT directa porque reutiliza simetrías algebraicas de las raíces de la unidad. La ganancia es decisiva para señales, convoluciones y multiplicación rápida de polinomios.
+\end{block}
+\end{frame}
+
+\begin{frame}[fragile]{FFT: código Python}
+\begin{lstlisting}
+import cmath
+
+def fft(a):
+    n = len(a)
+    if n == 1:
+        return a
+
+    even = fft(a[0::2])
+    odd = fft(a[1::2])
+
+    w_n = cmath.exp(-2j * cmath.pi / n)
+    w = 1
+    A = [0] * n
+
+    for k in range(n // 2):
+        A[k] = even[k] + w * odd[k]
+        A[k + n // 2] = even[k] - w * odd[k]
+        w *= w_n
+
+    return A
+
+print(fft([1, 2, 3, 4]))
+\end{lstlisting}
+\end{frame}
+
+\section{Programación dinámica}
+
+\begin{frame}{Índice de sección}
+  \tableofcontents[currentsection]
+\end{frame}
+
+\subsection{Ordenación de multiplicación de matrices}
+
+\begin{frame}{Matrix Chain: planteamiento y definiciones}
+\begin{block}{Problema}
+Sean $A_1,A_2,\dots,A_n$ matrices compatibles para multiplicación. Se desea elegir la parentización que minimiza el número de multiplicaciones escalares.
+\end{block}
+
+\begin{description}
+  \item[$A_i$] Matriz número $i$ de la cadena.
+  \item[$n$] Número total de matrices.
+  \item[$p_0,p_1,\dots,p_n$] Dimensiones de la cadena.
+  \item[$A_i\in\mathbb{R}^{p_{i-1}\times p_i}$] Relación entre matriz y dimensiones.
+  \item[$i,j,k$] Índices enteros; $k$ representa un punto de corte.
+  \item[$dp_{i,j}$] Costo mínimo para multiplicar $A_iA_{i+1}\cdots A_j$.
+\end{description}
+\end{frame}
+
+\begin{frame}{Matrix Chain: pseudocódigo por fuerza bruta}
+\begin{block}{Algoritmo: enumerar parentizaciones}
+\small
+\textbf{Entrada:} dimensiones $p_0,p_1,\dots,p_n$.\\
+\textbf{Salida:} costo mínimo para $A_i\cdots A_j$.
+\begin{enumerate}
+  \item Si $i=j$, retornar $0$.
+  \item Inicializar $mejor=\infty$.
+  \item Para cada corte $k=i,\dots,j-1$:
+  \begin{enumerate}
+    \item Calcular por recursión el costo izquierdo de $A_i\cdots A_k$.
+    \item Calcular por recursión el costo derecho de $A_{k+1}\cdots A_j$.
+    \item Calcular costo de combinación: $p_{i-1}p_kp_j$.
+    \item Actualizar $mejor$ con el menor costo.
+  \end{enumerate}
+  \item Retornar $mejor$.
+\end{enumerate}
+\end{block}
+\end{frame}
+
+\begin{frame}{Matrix Chain: formulación dinámica}
+\begin{block}{Caso base}
+\[
+dp[i][i]=0.
+\]
+Una sola matriz no necesita multiplicarse.
+\end{block}
+
+\begin{block}{Recurrencia}
+\[
+dp[i][j]=
+\min_{i\leq k<j}
+\{dp[i][k]+dp[k+1][j]+p_{i-1}p_kp_j\}.
+\]
+\end{block}
+
+\begin{block}{Interpretación}
+El corte $k$ indica cuál será la última multiplicación entre dos bloques ya optimizados.
+\end{block}
+\end{frame}
+
+\begin{frame}{Matrix Chain: pseudocódigo propuesto}
+\begin{block}{Algoritmo: parentización óptima}
+\small
+\textbf{Entrada:} dimensiones $p_0,p_1,\dots,p_n$.\\
+\textbf{Salida:} costo mínimo.
+\begin{enumerate}
+  \item Inicializar $dp[i][i]=0$ para toda matriz individual.
+  \item Para cada longitud $L=2,\dots,n$:
+  \begin{enumerate}
+    \item Para cada intervalo $[i,j]$ de longitud $L$:
+    \item Inicializar $dp[i][j]=\infty$.
+    \item Para cada corte $k=i,\dots,j-1$:
+    \[
+    dp[i][j]=\min(dp[i][j],dp[i][k]+dp[k+1][j]+p_{i-1}p_kp_j).
+    \]
+  \end{enumerate}
+  \item Retornar $dp[1][n]$.
+\end{enumerate}
+\end{block}
+\end{frame}
+
+\begin{frame}[allowframebreaks]{Matrix Chain: complejidad paso a paso}
+\begin{block}{Fuerza bruta}
+\small
+\begin{enumerate}
+  \item Una parentización completa de $n$ matrices equivale a una forma de insertar paréntesis binarios.
+  \item La cantidad de parentizaciones es el número catalán $C_{n-1}$.
+  \item Su crecimiento asintótico es:
+  \[
+  C_{n-1}=\Theta\left(\frac{4^n}{n^{3/2}}\right).
+  \]
+  \item Evaluar todas las parentizaciones implica tiempo exponencial.
+\end{enumerate}
+\end{block}
+
+\framebreak
+
+\begin{block}{Programación dinámica}
+\small
+\begin{enumerate}
+  \item Un subproblema se identifica por un par de índices $[i,j]$.
+  \item Hay $\Theta(n^2)$ intervalos posibles.
+  \item Para cada intervalo se prueban hasta $\Theta(n)$ cortes $k$.
+  \item Cada transición cuesta $\Theta(1)$ porque las subsoluciones ya están en $dp$.
+  \item Tiempo total:
+  \[
+  \Theta(n^2)\cdot\Theta(n)=\Theta(n^3).
+  \]
+  \item La tabla $dp$ contiene $\Theta(n^2)$ entradas, así que el espacio es $\Theta(n^2)$.
+\end{enumerate}
+\end{block}
+\end{frame}
+
+\begin{frame}{Matrix Chain: comparación}
+\begin{table}
+\centering
+\small
+\begin{tabular}{lll}
+\toprule
+Método & Estrategia & Complejidad \\
+\midrule
+Fuerza bruta & Enumerar parentizaciones & $\Theta(4^n/n^{3/2})$ \\
+Programación dinámica & Reutilizar intervalos & $\Theta(n^3)$ \\
+\bottomrule
+\end{tabular}
+\caption{Comparación para ordenación de multiplicación de matrices.}
+\end{table}
+
+\begin{block}{Lectura comparativa}
+La programación dinámica elimina recálculos de subcadenas. Por eso convierte un problema con crecimiento exponencial en uno polinómico.
+\end{block}
+\end{frame}
+
+\begin{frame}[fragile]{Matrix Chain: código Python}
+\begin{lstlisting}
+def matrix_chain_order(p):
+    n = len(p) - 1
+    dp = [[0] * n for _ in range(n)]
+
+    for L in range(2, n + 1):
+        for i in range(n - L + 1):
+            j = i + L - 1
+            dp[i][j] = float("inf")
+            for k in range(i, j):
+                cost = dp[i][k] + dp[k + 1][j]
+                cost += p[i] * p[k + 1] * p[j + 1]
+                dp[i][j] = min(dp[i][j], cost)
+
+    return dp[0][n - 1]
+
+print(matrix_chain_order([10, 30, 5, 60]))
+\end{lstlisting}
+\end{frame}
+
+\subsection{Optimal Binary Search Tree}
+
+\begin{frame}{Optimal BST: planteamiento y definiciones}
+\begin{block}{Problema}
+Sean $k_1<k_2<\cdots<k_n$ claves ordenadas. En el modelo simplificado de búsquedas exitosas, se desea construir un árbol binario de búsqueda que minimice el costo esperado.
+\end{block}
+
+\begin{description}
+  \item[$k_i$] Clave ordenada en la posición $i$.
+  \item[$n$] Número total de claves.
+  \item[$p_i$] Probabilidad de buscar exitosamente la clave $k_i$.
+  \item[$i,j,r$] Índices enteros; $r$ es una raíz candidata.
+  \item[$dp_{i,j}$] Costo esperado mínimo para las claves $k_i,\dots,k_j$.
+  \item[$w(i,j)$] Peso acumulado del intervalo: $w(i,j)=\sum_{t=i}^{j}p_t$.
+\end{description}
+\end{frame}
+
+\begin{frame}{Optimal BST: pseudocódigo por fuerza bruta}
+\begin{block}{Algoritmo: probar todos los árboles}
+\small
+\textbf{Entrada:} claves $k_1,\dots,k_n$ y probabilidades $p_1,\dots,p_n$.\\
+\textbf{Salida:} costo esperado mínimo para $[i,j]$.
+\begin{enumerate}
+  \item Si $i>j$, retornar $0$.
+  \item Inicializar $mejor=\infty$.
+  \item Para cada raíz posible $r=i,\dots,j$:
+  \begin{enumerate}
+    \item Resolver recursivamente el subárbol izquierdo $[i,r-1]$.
+    \item Resolver recursivamente el subárbol derecho $[r+1,j]$.
+    \item Sumar $w(i,j)$ porque todas las claves del intervalo bajan un nivel.
+    \item Actualizar $mejor$.
+  \end{enumerate}
+  \item Retornar $mejor$.
+\end{enumerate}
+\end{block}
+\end{frame}
+
+\begin{frame}{Optimal BST: formulación dinámica}
+\begin{block}{Función objetivo}
+\[
+\min \sum_{i=1}^{n}p_i\bigl(\operatorname{profundidad}(k_i)+1\bigr).
+\]
+\end{block}
+
+\begin{block}{Caso base}
+\[
+dp[i][i-1]=0.
+\]
+Un intervalo vacío no tiene costo de búsqueda.
+\end{block}
+
+\begin{block}{Recurrencia}
+\[
+dp[i][j]=
+\min_{r=i}^{j}\{dp[i][r-1]+dp[r+1][j]\}+w(i,j).
+\]
+\end{block}
+\end{frame}
+
+\begin{frame}{Optimal BST: pseudocódigo propuesto}
+\begin{block}{Algoritmo: OBST simplificado}
+\small
+\textbf{Entrada:} probabilidades $p_1,\dots,p_n$.\\
+\textbf{Salida:} costo esperado mínimo.
+\begin{enumerate}
+  \item Construir sumas prefijas para calcular $w(i,j)$ en $\Theta(1)$.
+  \item Inicializar intervalos vacíos con costo $0$.
+  \item Para cada longitud $L=1,\dots,n$:
+  \begin{enumerate}
+    \item Para cada intervalo $[i,j]$ de longitud $L$:
+    \item Probar cada raíz $r=i,\dots,j$.
+    \item Actualizar:
+    \[
+    dp[i][j]=\min(dp[i][j],dp[i][r-1]+dp[r+1][j]+w(i,j)).
+    \]
+  \end{enumerate}
+  \item Retornar $dp[1][n]$.
+\end{enumerate}
+\end{block}
+\end{frame}
+
+\begin{frame}[allowframebreaks]{Optimal BST: complejidad paso a paso}
+\begin{block}{Fuerza bruta}
+\small
+\begin{enumerate}
+  \item Para $n$ claves ordenadas, cada árbol binario de búsqueda posible conserva el orden in-order.
+  \item La cantidad de formas estructurales posibles es el número catalán $C_n$.
+  \item El crecimiento es:
+  \[
+  C_n=\Theta\left(\frac{4^n}{n^{3/2}}\right).
+  \]
+  \item Probar todas las raíces y subárboles sin guardar resultados produce tiempo exponencial.
+\end{enumerate}
+\end{block}
+
+\framebreak
+
+\begin{block}{Programación dinámica}
+\small
+\begin{enumerate}
+  \item Un subproblema queda determinado por un intervalo $[i,j]$.
+  \item Hay $\Theta(n^2)$ intervalos.
+  \item En cada intervalo se prueban hasta $\Theta(n)$ raíces.
+  \item Con sumas prefijas, $w(i,j)$ se obtiene en $\Theta(1)$.
+  \item Cada transición cuesta $\Theta(1)$.
+  \item Tiempo total:
+  \[
+  \Theta(n^2)\cdot\Theta(n)=\Theta(n^3).
+  \]
+  \item La tabla $dp$ requiere $\Theta(n^2)$ espacio.
+\end{enumerate}
+\end{block}
+\end{frame}
+
+\begin{frame}{Optimal BST: comparación}
+\begin{table}
+\centering
+\small
+\begin{tabular}{lll}
+\toprule
+Método & Estrategia & Complejidad \\
+\midrule
+Fuerza bruta & Probar todos los BST posibles & $\Theta(4^n/n^{3/2})$ \\
+Programación dinámica & Reutilizar intervalos de claves & $\Theta(n^3)$ \\
+\bottomrule
+\end{tabular}
+\caption{Comparación para árbol binario de búsqueda óptimo.}
+\end{table}
+
+\begin{block}{Lectura comparativa}
+La programación dinámica evita reconstruir subárboles óptimos repetidos. El cambio central es identificar que cada intervalo de claves tiene una solución óptima reutilizable.
+\end{block}
+\end{frame}
+
+\begin{frame}[fragile,allowframebreaks]{Optimal BST: código Python}
+\begin{lstlisting}
+def optimal_bst(prob):
+    n = len(prob)
+    dp = [[0.0] * n for _ in range(n)]
+
+    prefix = [0.0]
+    for p in prob:
+        prefix.append(prefix[-1] + p)
+
+    def weight(i, j):
+        return prefix[j + 1] - prefix[i]
+
+    for L in range(1, n + 1):
+        for i in range(n - L + 1):
+            j = i + L - 1
+            dp[i][j] = float("inf")
+            for r in range(i, j + 1):
+                left = dp[i][r - 1] if r > i else 0
+                right = dp[r + 1][j] if r < j else 0
+                dp[i][j] = min(dp[i][j], left + right + weight(i, j))
+
+    return dp[0][n - 1]
+
+print(optimal_bst([0.2, 0.5, 0.3]))
+\end{lstlisting}
+\end{frame}
+
+\subsection{Alternating Coin Game}
+
+\begin{frame}{Coin Game: planteamiento y definiciones}
+\begin{block}{Problema}
+Sea una fila de monedas con valores:
+\[
+v_0,v_1,\dots,v_{n-1}.
+\]
+Dos jugadores toman alternadamente una moneda de un extremo. Ambos juegan de forma óptima. Se desea maximizar la ganancia del primer jugador.
+\end{block}
+
+\begin{description}
+  \item[$v_i$] Valor de la moneda ubicada en la posición $i$.
+  \item[$n$] Número total de monedas.
+  \item[$i,j$] Índices enteros que delimitan el intervalo actual.
+  \item[$S$] Suma total de monedas: $S=\sum_{i=0}^{n-1}v_i$.
+  \item[$dp_{i,j}$] Máxima ventaja del jugador actual sobre el rival en el intervalo $[i,j]$.
+\end{description}
+\end{frame}
+
+\begin{frame}{Coin Game: pseudocódigo por fuerza bruta}
+\begin{block}{Algoritmo: explorar árbol de juego}
+\small
+\textbf{Entrada:} monedas $v_i,\dots,v_j$.\\
+\textbf{Salida:} máxima ventaja del jugador actual.
+\begin{enumerate}
+  \item Si $i=j$, retornar $v_i$.
+  \item Calcular la ventaja si se toma la izquierda:
+  \[
+  v_i-\operatorname{Juego}(i+1,j).
+  \]
+  \item Calcular la ventaja si se toma la derecha:
+  \[
+  v_j-\operatorname{Juego}(i,j-1).
+  \]
+  \item Retornar el máximo entre ambas decisiones.
+\end{enumerate}
+\end{block}
+\end{frame}
+
+\begin{frame}{Coin Game: formulación dinámica}
+\begin{block}{Caso base}
+\[
+dp[i][i]=v_i.
+\]
+Si queda una sola moneda, el jugador actual la toma.
+\end{block}
+
+\begin{block}{Recurrencia}
+\[
+dp[i][j]=
+\max\left(v_i-dp[i+1][j],\;v_j-dp[i][j-1]\right).
+\]
+\end{block}
+
+\begin{block}{Ganancia del primer jugador}
+\[
+\text{ganancia}=\frac{S+dp[0][n-1]}{2}.
+\]
+\end{block}
+\end{frame}
+
+\begin{frame}{Coin Game: pseudocódigo propuesto}
+\begin{block}{Algoritmo: Alternating Coin Game}
+\small
+\textbf{Entrada:} arreglo de monedas $v$.\\
+\textbf{Salida:} ganancia máxima segura del primer jugador.
+\begin{enumerate}
+  \item Inicializar $dp[i][i]=v_i$ para todo $i$.
+  \item Para cada longitud $L=2,\dots,n$:
+  \begin{enumerate}
+    \item Para cada intervalo $[i,j]$ de longitud $L$:
+    \[
+    dp[i][j]=\max(v_i-dp[i+1][j],v_j-dp[i][j-1]).
+    \]
+  \end{enumerate}
+  \item Calcular $S=\sum_{i=0}^{n-1}v_i$.
+  \item Retornar $(S+dp[0][n-1])/2$.
+\end{enumerate}
+\end{block}
+\end{frame}
+
+\begin{frame}[allowframebreaks]{Coin Game: complejidad paso a paso}
+\begin{block}{Fuerza bruta}
+\small
+\begin{enumerate}
+  \item En cada turno hay dos decisiones: tomar izquierda o tomar derecha.
+  \item En el peor caso se exploran ramas hasta consumir las $n$ monedas.
+  \item El árbol de decisiones tiene altura $n$ y factor de ramificación aproximado $2$.
+  \item Tiempo total:
+  \[
+  \Theta(2^n).
+  \]
+  \item La profundidad de la pila recursiva es $\Theta(n)$.
+\end{enumerate}
+\end{block}
+
+\framebreak
+
+\begin{block}{Programación dinámica}
+\small
+\begin{enumerate}
+  \item Cada subproblema está definido por un intervalo $[i,j]$.
+  \item Hay $\Theta(n^2)$ intervalos posibles.
+  \item En cada intervalo solo se comparan dos decisiones.
+  \item Cada transición cuesta $\Theta(1)$.
+  \item Tiempo total:
+  \[
+  \Theta(n^2).
+  \]
+  \item La tabla $dp$ ocupa $\Theta(n^2)$ espacio.
+\end{enumerate}
+\end{block}
+\end{frame}
+
+\begin{frame}{Coin Game: comparación}
+\begin{table}
+\centering
+\small
+\begin{tabular}{lll}
+\toprule
+Método & Estrategia & Complejidad \\
+\midrule
+Fuerza bruta & Explorar el árbol de juego & $\Theta(2^n)$ \\
+Programación dinámica & Reutilizar intervalos & $\Theta(n^2)$ \\
+\bottomrule
+\end{tabular}
+\caption{Comparación para Alternating Coin Game.}
+\end{table}
+
+\begin{block}{Lectura comparativa}
+La fuerza bruta recalcula intervalos repetidos. La programación dinámica guarda cada intervalo una sola vez y reduce el costo de exponencial a cuadrático.
+\end{block}
+\end{frame}
+
+\begin{frame}[fragile]{Coin Game: código Python}
+\begin{lstlisting}
+def alternating_coin_game(coins):
+    n = len(coins)
+    dp = [[0] * n for _ in range(n)]
+
+    for i in range(n):
+        dp[i][i] = coins[i]
+
+    for L in range(2, n + 1):
+        for i in range(n - L + 1):
+            j = i + L - 1
+            take_left = coins[i] - dp[i + 1][j]
+            take_right = coins[j] - dp[i][j - 1]
+            dp[i][j] = max(take_left, take_right)
+
+    total = sum(coins)
+    return (total + dp[0][n - 1]) // 2
+
+print(alternating_coin_game([8, 15, 3, 7]))
+\end{lstlisting}
+\end{frame}
+
+\section{Comparación global}
+
+\begin{frame}{Índice de sección}
+  \tableofcontents[currentsection]
+\end{frame}
+
+\begin{frame}{Comparación global de complejidades}
+\begin{table}
+\centering
+\scriptsize
+\begin{tabular}{llll}
+\toprule
+Problema & Fuerza bruta & Método optimizado & Complejidad optimizada \\
+\midrule
+Enteros grandes & $\Theta(n^2)$ & Karatsuba & $\Theta(n^{\log_2 3})$ \\
+Matrices cuadradas & $\Theta(n^3)$ & Strassen & $\Theta(n^{\log_2 7})$ \\
+DFT & $\Theta(n^2)$ & FFT & $\Theta(n\log n)$ \\
+Matrix Chain & $\Theta(4^n/n^{3/2})$ & DP por intervalos & $\Theta(n^3)$ \\
+Optimal BST & $\Theta(4^n/n^{3/2})$ & DP por intervalos & $\Theta(n^3)$ \\
+Coin Game & $\Theta(2^n)$ & DP por intervalos & $\Theta(n^2)$ \\
+\bottomrule
+\end{tabular}
+\caption{Comparación final entre fuerza bruta y métodos optimizados.}
+\end{table}
+\end{frame}
+
+\begin{frame}{Conclusiones}
+\begin{block}{Ideas clave}
+\begin{itemize}
+  \item Divide y vencerás mejora algoritmos cuando reduce el número de subproblemas o aprovecha identidades algebraicas.
+  \item Programación dinámica mejora algoritmos cuando existen subproblemas repetidos y subestructura óptima.
+  \item La fuerza bruta es útil como punto de partida, pero suele escalar mal.
+  \item Definir correctamente variables, estados y recurrencias permite justificar la complejidad sin depender del teorema maestro.
+\end{itemize}
+\end{block}
+
+\begin{block}{Trabajo futuro}
+\begin{itemize}
+  \item Añadir reconstrucción de soluciones óptimas, no solo costos.
+  \item Medir tiempos reales para comparar teoría y práctica.
+  \item Estudiar variantes: FFT iterativa, Strassen híbrido y optimización de Knuth para problemas por intervalos.
+\end{itemize}
+\end{block}
+\end{frame}
+
+\end{document}
