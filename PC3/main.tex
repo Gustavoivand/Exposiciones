@@ -1,0 +1,83 @@
+\documentclass{beamer}%Tipo de cocumento
+\usetheme{Madrid}%Tema
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[spanish]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{tikz}
+\usetikzlibrary{positioning,calc,babel}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{upquote}
+\usepackage{booktabs}
+\usepackage{caption}
+\usepackage{graphicx}
+\usepackage{url}
+\usepackage{mwe}
+\usepackage{listings}
+
+\lstset{
+  language=Python,
+  basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\color{blue},
+  commentstyle=\color{gray},
+  stringstyle=\color{teal},
+  showstringspaces=false,
+  breaklines=true,
+  frame=single
+}
+
+\setbeamertemplate{navigation symbols}{}
+%\setbeamertemplate{footline}[frame number]
+\captionsetup{font=scriptsize}
+
+
+\newcommand\NomAlUno{Delgado Romero, Gustavo}
+\newcommand\SigAlUno{D., G.}
+\newcommand\NomAlDos{Quintanilla Quispe, Dylan}
+\newcommand\SigAlDos{Q., D.}
+\newcommand\NomAlTres{Huanca Figueroa, Sergio}
+\newcommand\SigAlTres{H., S.}
+
+
+\titlegraphic { 
+\begin{tikzpicture}[overlay,remember picture]
+    \node[left=0.3cm] at (current page.333){
+        \includegraphics[width=3cm]{imagenes/logo UNI.jpg}
+    };
+\end{tikzpicture}
+}
+
+\title[B-trees \& V.E.B-trees]{Árboles B y Árboles de Van Emde Boas}
+\author[\SigAlUno \and \SigAlDos \and \SigAlTres]{\NomAlUno \inst{1} \and \NomAlDos \inst{2} \and \NomAlTres \inst{3}}
+\institute[UNI-FC]{
+  \inst{}%
+  Facultad de Ciencias\\Escuela profesional de Ciencias de la computación\\
+  Universidad Nacional de Ingeniería
+}
+
+\date{25 de mayo de 2026}
+
+\AtBeginSection[]{
+\begin{frame}{Ruta de la exposición}
+\tableofcontents[currentsection]
+\end{frame}
+}
+
+\begin{document}
+
+\begin{frame}[plain]
+\titlepage
+\end{frame}
+
+\begin{frame}{Contenido}
+\tableofcontents[currentsection,hideallsubsections]
+\end{frame}
+
+
+\section{Árboles B}
+\input{secciones/btrees_exposicion.tex}
+\section{Árboles de Van Emde Boas}
+\input{secciones/vebtrees_beamer.tex}
+\end{document}

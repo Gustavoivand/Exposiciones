@@ -1,0 +1,419 @@
+%\documentclass{beamer}
+%\usetheme{Madrid}
+
+%\usepackage[utf8]{inputenc}
+%\usepackage[T1]{fontenc}
+%\usepackage{lmodern}
+%\usepackage[spanish]{babel}
+%\usepackage{amsmath,amssymb}
+%\usepackage{tikz}
+%\usetikzlibrary{positioning,arrows.meta,shapes,calc,babel}
+%\usepackage{float}
+%\usepackage{xcolor}
+%\usepackage{upquote}
+%\usepackage{booktabs}
+%\usepackage{caption}
+%\usepackage{graphicx}
+%\usepackage{url}
+%\usepackage{mwe}
+
+%\setbeamertemplate{navigation symbols}{}
+%\setbeamertemplate{caption}[numbered]
+
+
+\subsection{Contexto y motivación}
+
+\begin{frame}{Pregunta central}
+\begin{block}{Motivación}
+Las estructuras basadas solo en comparaciones suelen tener alguna operación clave en tiempo \(\Omega(\lg n)\). Si las claves son enteros en un universo acotado, se puede explotar esa información adicional.
+\end{block}
+\begin{itemize}
+  \item Queremos mantener un conjunto dinámico de claves enteras.
+  \item Objetivo: operaciones de búsqueda, inserción, eliminación y vecinos en tiempo menor que \(\lg n\).
+  \item Los árboles van Emde Boas logran \(O(\lg\lg u)\), donde \(u\) es el tamaño del universo.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Modelo de datos y operaciones}
+\begin{description}
+  \item[Universo] \(U=\{0,1,\dots,u-1\}\), con \(u\) potencia de 2.
+  \item[Conjunto] \(S\subseteq U\), sin claves duplicadas.
+  \item[Parámetro] \(n=|S|\) y \(u=|U|\) no son lo mismo.
+\end{description}
+\vspace{2mm}
+\begin{block}{Operaciones soportadas}
+\small
+\begin{center}
+\begin{tabular}{ll}
+\toprule
+Consulta & \texttt{MEMBER}, \texttt{MINIMUM}, \texttt{MAXIMUM} \\
+Vecinos & \texttt{SUCCESSOR}, \texttt{PREDECESSOR} \\
+Actualización & \texttt{INSERT}, \texttt{DELETE} \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{block}
+\end{frame}
+
+\subsection{Enfoques preliminares}
+
+\begin{frame}{Direccionamiento directo}
+\begin{block}{Idea}
+Representar \(S\) con un vector de bits \(A[0:u-1]\):
+\[
+A[x]=
+\begin{cases}
+1, & x\in S,\\
+0, & x\notin S.
+\end{cases}
+\]
+\end{block}
+\begin{itemize}
+  \item \texttt{INSERT}, \texttt{DELETE} y \texttt{MEMBER}: \(O(1)\).
+  \item \texttt{MINIMUM}, \texttt{MAXIMUM}, \texttt{SUCCESSOR}, \texttt{PREDECESSOR}: pueden requerir escanear \(\Theta(u)\) posiciones.
+  \item El problema no es saber si \(x\) existe, sino saltar rápido hacia el siguiente bit encendido.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Árbol binario superpuesto}
+\begin{columns}[T,totalwidth=\textwidth]
+\begin{column}{0.46\textwidth}
+\begin{itemize}
+  \item Las hojas son los bits del vector.
+  \item Cada nodo interno almacena el OR lógico de sus hijos.
+  \item Permite subir y bajar por el árbol para hallar vecinos.
+  \item Costo: altura \(\lg u\).
+\end{itemize}
+\end{column}
+\begin{column}{0.50\textwidth}
+\begin{figure}
+\centering
+% Insertar aquí: Figura 20.1, Sección 20.1, página 533; árbol binario de bits superpuesto al vector para el conjunto {2,3,4,5,7,14,15} con u=16, incluyendo la ruta del predecesor de 14.
+\includegraphics[width=0.95\textwidth]{example-image-a}
+\caption{Árbol binario de bits usado para resumir subárboles y buscar vecinos.}
+\end{figure}
+\end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Árbol de altura constante y clusters}
+\begin{columns}[T,totalwidth=\textwidth]
+\begin{column}{0.48\textwidth}
+\begin{block}{Partición}
+Para \(u\) cuadrado perfecto, dividir el universo en \(\sqrt{u}\) clusters, cada uno con \(\sqrt{u}\) posiciones.
+\end{block}
+\begin{itemize}
+  \item \texttt{summary[i]} indica si el cluster \(i\) está vacío.
+  \item Las operaciones revisan a lo sumo clusters y resumen.
+  \item Costo: \(O(\sqrt{u})\), todavía demasiado alto.
+\end{itemize}
+\end{column}
+\begin{column}{0.48\textwidth}
+\begin{figure}
+\centering
+% Insertar aquí: Figura 20.2, Sección 20.1, página 535; árbol de grado sqrt(u) y vista con arreglo summary y clusters sobre el vector de bits.
+\includegraphics[width=0.95\textwidth]{example-image-b}
+\caption{Resumen por clusters: cada entrada del summary representa un bloque del vector.}
+\end{figure}
+\end{column}
+\end{columns}
+\end{frame}
+
+\subsection{Estructura proto-vEB}
+
+\begin{frame}{Recurrencia guía}
+\begin{block}{Meta algorítmica}
+Si cada nivel reduce el universo de \(u\) a \(\sqrt{u}\) y hace trabajo constante, entonces
+\[
+T(u)=T(\sqrt{u})+O(1).
+\]
+\end{block}
+\vspace{1mm}
+Sea \(m=\lg u\). Como \(\sqrt{u}=2^{m/2}\), queda:
+\[
+S(m)=S(m/2)+O(1)=O(\lg m).
+\]
+Por tanto:
+\[
+T(u)=O(\lg\lg u).
+\]
+\begin{alertblock}{Interpretación}
+Cada nivel divide a la mitad la cantidad de bits necesarios para representar el universo.
+\end{alertblock}
+\end{frame}
+
+\begin{frame}{Notación: high, low e index}
+\begin{description}
+  \item[\(\mathrm{high}(x)\)] número de cluster donde cae \(x\).
+  \item[\(\mathrm{low}(x)\)] posición local de \(x\) dentro de su cluster.
+  \item[\(\mathrm{index}(a,b)\)] reconstruye la clave global a partir de cluster y desplazamiento.
+\end{description}
+\vspace{2mm}
+Para el caso simétrico:
+\[
+\mathrm{high}(x)=\left\lfloor\frac{x}{\sqrt{u}}\right\rfloor,\qquad
+\mathrm{low}(x)=x\bmod\sqrt{u},
+\]
+\[
+\mathrm{index}(a,b)=a\sqrt{u}+b.
+\]
+\begin{exampleblock}{Ejemplo rápido}
+Si \(u=16\) y \(x=14\): \(\mathrm{high}(14)=3\), \(\mathrm{low}(14)=2\), \(\mathrm{index}(3,2)=14\).
+\end{exampleblock}
+\end{frame}
+
+\begin{frame}{Definición de proto-vEB}
+\begin{columns}[T,totalwidth=\textwidth]
+\begin{column}{0.52\textwidth}
+\begin{itemize}
+  \item Estructura recursiva \(\text{proto-vEB}(u)\).
+  \item Caso base: \(u=2\), se almacenan dos bits.
+  \item Caso recursivo: un \texttt{summary} y \(\sqrt{u}\) clusters, todos de tamaño \(\sqrt{u}\).
+  \item El valor \(x\) se almacena en \texttt{cluster[high(x)]} como \texttt{low(x)}.
+\end{itemize}
+\end{column}
+\begin{column}{0.44\textwidth}
+\begin{figure}
+\centering
+% Insertar aquí: Figura 20.3, Sección 20.2.1, página 538; esquema general de proto-vEB(u) con atributo u, puntero summary y arreglo de clusters.
+\includegraphics[width=0.95\textwidth]{example-image}
+\caption{Estructura recursiva: summary más clusters del mismo tamaño reducido.}
+\end{figure}
+\end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Operaciones en proto-vEB}
+\small
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+Operación & Idea & Costo \\
+\midrule
+\texttt{MEMBER} & baja por el cluster correcto & \(O(\lg\lg u)\) \\
+\texttt{MINIMUM} & busca primer cluster y luego su mínimo & \(\Theta(\lg u)\) \\
+\texttt{SUCCESSOR} & busca en cluster, summary y mínimo & \(\Theta(\lg u\lg\lg u)\) \\
+\texttt{INSERT} & inserta en cluster y en summary & \(\Theta(\lg u)\) \\
+\texttt{DELETE} & requiere saber si el cluster queda vacío & variable \\
+\bottomrule
+\end{tabular}
+\end{center}
+\vspace{2mm}
+\begin{alertblock}{Diagnóstico}
+La estructura ya reduce el universo recursivamente, pero varias operaciones hacen más de una llamada recursiva.
+\end{alertblock}
+\end{frame}
+
+\begin{frame}{Por qué proto-vEB no basta}
+\begin{block}{Cuello de botella}
+Para lograr \(O(\lg\lg u)\), cada operación debe hacer como máximo una llamada recursiva relevante por nivel.
+\end{block}
+\begin{itemize}
+  \item \texttt{MINIMUM} llama al \texttt{summary} y luego al cluster encontrado.
+  \item \texttt{SUCCESSOR} puede llamar al cluster, al \texttt{summary} y al mínimo del siguiente cluster.
+  \item \texttt{INSERT} inserta tanto en cluster como en \texttt{summary}.
+\end{itemize}
+\vspace{2mm}
+\begin{exampleblock}{Lección}
+Necesitamos almacenar información adicional para evitar recorridos redundantes.
+\end{exampleblock}
+\end{frame}
+
+\subsection{Árbol van Emde Boas}
+
+\begin{frame}{Modificación clave: min, max y raíces asimétricas}
+\begin{columns}[T,totalwidth=\textwidth]
+\begin{column}{0.52\textwidth}
+\begin{itemize}
+  \item Cada árbol \(\text{vEB}(u)\) almacena \texttt{min} y \texttt{max}.
+  \item El mínimo se guarda fuera de los clusters.
+  \item Para cualquier \(u=2^k\), se usan raíz superior e inferior:
+\end{itemize}
+\[
+\sqrt[\uparrow]{u}=2^{\lceil (\lg u)/2\rceil},\qquad
+\sqrt[\downarrow]{u}=2^{\lfloor (\lg u)/2\rfloor}.
+\]
+\end{column}
+\begin{column}{0.44\textwidth}
+\begin{figure}
+\centering
+% Insertar aquí: Figura 20.5, Sección 20.3.1, página 546; campos de un árbol vEB(u): u, min, max, summary y clusters con raíces superior e inferior.
+\includegraphics[width=0.95\textwidth]{example-image-c}
+\caption{Campos principales de un árbol vEB: mínimo, máximo, resumen y clusters.}
+\end{figure}
+\end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Invariantes de representación}
+\begin{columns}[T,totalwidth=\textwidth]
+\begin{column}{0.48\textwidth}
+\begin{enumerate}
+  \item Si el árbol está vacío: \texttt{min=max=NIL}.
+  \item Si tiene un elemento: \texttt{min=max}.
+  \item Si tiene al menos dos: \texttt{min} no aparece en clusters, pero \texttt{max} sí aparece.
+  \item \texttt{summary} registra qué clusters no están vacíos.
+\end{enumerate}
+\end{column}
+\begin{column}{0.48\textwidth}
+\begin{figure}
+\centering
+% Insertar aquí: Figura 20.6, Sección 20.3.1, página 548; árbol vEB(16) que representa {2,3,4,5,7,14,15}, mostrando min=2, max=15, summary y clusters.
+\includegraphics[width=0.95\textwidth]{example-image}
+\caption{Representación de un conjunto pequeño dentro de un vEB(16).}
+\end{figure}
+\end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Consultas básicas}
+\begin{block}{Mínimo y máximo}
+\[
+\texttt{MINIMUM}(V)=V.\texttt{min},\qquad
+\texttt{MAXIMUM}(V)=V.\texttt{max}.
+\]
+Costo: \(O(1)\).
+\end{block}
+\begin{block}{Pertenencia}
+\small
+\begin{enumerate}
+  \item Si \(x=V.\texttt{min}\) o \(x=V.\texttt{max}\), responder verdadero.
+  \item Si \(u=2\) y no coincidió, responder falso.
+  \item En otro caso, buscar recursivamente en \texttt{cluster[high(x)]} con \texttt{low(x)}.
+\end{enumerate}
+\end{block}
+\begin{alertblock}{Costo}
+\(O(\lg\lg u)\), porque solo se baja por un cluster por nivel.
+\end{alertblock}
+\end{frame}
+
+\begin{frame}{Sucesor y predecesor}
+\begin{block}{Algoritmo: sucesor de \(x\)}
+\small
+\begin{enumerate}
+  \item Caso base: resolver directamente si \(u=2\).
+  \item Si \(x<V.\texttt{min}\), el sucesor es \(V.\texttt{min}\).
+  \item Revisar en \(O(1)\) el máximo del cluster de \(x\).
+  \item Si hay un valor mayor dentro del mismo cluster, buscar allí recursivamente.
+  \item Si no, buscar en el \texttt{summary} el siguiente cluster no vacío y devolver su mínimo.
+\end{enumerate}
+\end{block}
+\begin{exampleblock}{Simetría}
+\small
+El predecesor usa el mínimo del cluster, busca clusters previos en \texttt{summary} y contempla el caso especial en que el predecesor sea \(V.\texttt{min}\).
+\end{exampleblock}
+\end{frame}
+
+\begin{frame}{Inserción}
+\begin{block}{Algoritmo: insertar \(x\)}
+\small
+\textbf{Entrada:} árbol \(V\), clave \(x\notin V\).\quad
+\textbf{Salida:} árbol actualizado.
+\begin{enumerate}
+  \item Si \(V\) está vacío, asignar \texttt{min=max=x}.
+  \item Si \(x<V.\texttt{min}\), intercambiar \(x\) con \(V.\texttt{min}\).
+  \item Si el cluster destino está vacío, insertar su índice en \texttt{summary} y hacer inserción vacía en el cluster.
+  \item Si el cluster no está vacío, insertar recursivamente en ese cluster.
+  \item Si \(x>V.\texttt{max}\), actualizar \texttt{max}.
+\end{enumerate}
+\end{block}
+\begin{alertblock}{Clave de eficiencia}
+Se recurre al \texttt{summary} o al cluster, no a ambos de forma costosa.
+\end{alertblock}
+\end{frame}
+
+\begin{frame}{Eliminación}
+\begin{block}{Algoritmo: eliminar \(x\)}
+\small
+\begin{enumerate}
+  \item Si \(V\) tiene un solo elemento, dejar \texttt{min=max=NIL}.
+  \item Si \(u=2\), el otro valor pasa a ser \texttt{min=max}.
+  \item Si \(x=V.\texttt{min}\), tomar el primer elemento almacenado en clusters y convertirlo en nuevo \texttt{min}.
+  \item Eliminar recursivamente ese valor de su cluster.
+  \item Si el cluster queda vacío, eliminar su índice del \texttt{summary}.
+  \item Actualizar \texttt{max} si era necesario.
+\end{enumerate}
+\end{block}
+\begin{exampleblock}{Observación}
+Aunque parece haber dos llamadas recursivas, cuando se elimina del \texttt{summary} el cluster ya quedó vacío y la eliminación previa fue de costo constante.
+\end{exampleblock}
+\end{frame}
+
+\begin{frame}{Complejidad paso a paso}
+\begin{block}{Recurrencia dominante}
+Cada operación no trivial queda acotada por
+\[
+T(u)\leq T(\sqrt[\uparrow]{u})+O(1).
+\]
+\end{block}
+\begin{align*}
+ m&=\lg u,\\
+ T(2^m)&\leq T\left(2^{\lceil m/2\rceil}\right)+O(1),\\
+ S(m)&\leq S(2m/3)+O(1),\\
+ S(m)&=O(\lg m)=O(\lg\lg u).
+\end{align*}
+\begin{alertblock}{Resultado principal}
+\small
+\texttt{MEMBER}, \texttt{INSERT}, \texttt{DELETE}, \texttt{SUCCESSOR} y \texttt{PREDECESSOR} toman \(O(\lg\lg u)\) en peor caso; \texttt{MINIMUM} y \texttt{MAXIMUM} toman \(O(1)\).
+\end{alertblock}
+\end{frame}
+
+\subsection{Ejemplo aplicativo}
+
+\begin{frame}{Ejemplo aplicativo: agenda de tiempos discretos}
+\begin{block}{Situación}
+Se desea administrar ranuras de tiempo ocupadas dentro de un día simplificado con \(u=16\) intervalos: \(0,1,\dots,15\).
+\end{block}
+\[
+S=\{2,3,4,5,7,14,15\}.
+\]
+\begin{description}
+  \item[\texttt{member(6)}] pregunta si la ranura 6 está ocupada.
+  \item[\texttt{successor(5)}] busca la siguiente ranura ocupada después de 5.
+  \item[\texttt{predecessor(14)}] busca la ocupada anterior a 14.
+  \item[\texttt{insert(6)}] registra una nueva ocupación.
+\end{description}
+\end{frame}
+
+\begin{frame}{Trazas esperadas del ejemplo}
+\small
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+Operación & Resultado & Interpretación \\
+\midrule
+\texttt{minimum()} & 2 & primera ranura ocupada \\
+\texttt{maximum()} & 15 & última ranura ocupada \\
+\texttt{member(6)} & falso & ranura libre inicialmente \\
+\texttt{member(7)} & verdadero & ranura ocupada \\
+\texttt{successor(5)} & 7 & siguiente ocupada \\
+\texttt{successor(7)} & 14 & salto entre clusters \\
+\texttt{predecessor(14)} & 7 & ocupada anterior \\
+\texttt{insert(6)} & \(S\cup\{6\}\) & actualización dinámica \\
+\texttt{delete(2)} & nuevo mínimo 3 & cambio de \texttt{min} \\
+\bottomrule
+\end{tabular}
+\end{center}
+\vspace{2mm}
+\begin{exampleblock}{Archivo complementario}
+El script \texttt{vebtrees\_example.py} implementa la estructura y reproduce estas operaciones.
+\end{exampleblock}
+\end{frame}
+
+\subsection{Discusión y cierre}
+
+\begin{frame}{Discusión, limitaciones y conclusiones}
+\begin{block}{Discusión}
+\begin{itemize}
+  \item La ganancia temporal aparece al abandonar el modelo puro de comparaciones y usar el universo entero acotado.
+  \item La estructura clásica requiere conocer \(u\) y puede usar \(O(u)\) espacio.
+  \item Si \(n\ll u\), estructuras reducidas o tries rápidos pueden ser más convenientes.
+\end{itemize}
+\end{block}
+\begin{alertblock}{Conclusión}
+Los árboles van Emde Boas son una técnica central para operaciones de vecinos en conjuntos enteros: logran \(O(\lg\lg u)\) en peor caso mediante clusters recursivos, summaries y el almacenamiento explícito de \texttt{min}/\texttt{max}.
+\end{alertblock}
+\begin{exampleblock}{Trabajo futuro}
+Estudiar versiones con espacio reducido, soporte de datos satélite y variantes como y-fast tries.
+\end{exampleblock}
+\end{frame}

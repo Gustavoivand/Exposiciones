@@ -1,0 +1,14 @@
+\babel@toc {spanish}{}\relax 
+\beamer@sectionintoc {1}{Árboles B}{3}{0}{1}
+\beamer@subsectionintoc {1}{1}{Contexto y motivación}{4}{0}{1}
+\beamer@subsectionintoc {1}{2}{Definición formal y altura}{8}{0}{1}
+\beamer@subsectionintoc {1}{3}{Operaciones básicas}{14}{0}{1}
+\beamer@subsectionintoc {1}{4}{Ejemplo aplicativo}{21}{0}{1}
+\beamer@subsectionintoc {1}{5}{Discusión y cierre}{25}{0}{1}
+\beamer@sectionintoc {2}{Árboles de Van Emde Boas}{27}{0}{2}
+\beamer@subsectionintoc {2}{1}{Contexto y motivación}{28}{0}{2}
+\beamer@subsectionintoc {2}{2}{Enfoques preliminares}{30}{0}{2}
+\beamer@subsectionintoc {2}{3}{Estructura proto-vEB}{33}{0}{2}
+\beamer@subsectionintoc {2}{4}{Árbol van Emde Boas}{38}{0}{2}
+\beamer@subsectionintoc {2}{5}{Ejemplo aplicativo}{45}{0}{2}
+\beamer@subsectionintoc {2}{6}{Discusión y cierre}{47}{0}{2}

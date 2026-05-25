@@ -1,0 +1,396 @@
+%\documentclass{beamer}
+%\usetheme{Madrid}
+
+%\usepackage[utf8]{inputenc}
+%\usepackage[T1]{fontenc}
+%\usepackage{lmodern}
+%\usepackage[spanish]{babel}
+%\usepackage{amsmath,amssymb}
+%\usepackage{tikz}
+%\usetikzlibrary{arrows.meta,positioning,shapes.geometric,babel}
+%\usepackage{float}
+%\usepackage{xcolor}
+%\usepackage{upquote}
+%\usepackage{booktabs}
+%\usepackage{caption}
+%\usepackage{graphicx}
+%\usepackage{url}
+%\usepackage{mwe}
+
+
+\subsection{Contexto y motivación}
+
+\begin{frame}{Objetivo de la exposición}
+\begin{block}{Objetivo}
+Comprender por qué los árboles B son una estructura central para índices en disco y cómo soportan búsqueda, inserción y eliminación con pocas operaciones de E/S.
+\end{block}
+\begin{itemize}
+  \item Idea central: aumentar el factor de ramificación para reducir la altura.
+  \item Unidad de costo dominante: lectura/escritura de páginas de disco.
+  \item Operaciones clave: \textsc{Search}, \textsc{Split}, \textsc{Insert} y \textsc{Delete}.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Problema: datos grandes y memoria limitada}
+\begin{columns}[T]
+\column{0.55\textwidth}
+\begin{itemize}
+  \item En bases de datos, sistemas de archivos e índices masivos, los datos no siempre caben en memoria principal.
+  \item El costo de una operación puede estar dominado por traer páginas desde almacenamiento secundario.
+  \item Un árbol binario balanceado tiene altura $O(\lg n)$, pero examina muchos nodos cuando $n$ es grande.
+\end{itemize}
+\column{0.42\textwidth}
+\begin{figure}
+\centering
+% Insertar aquí: Figura 18.2 del capítulo, página 2 aproximadamente - diagrama físico de un disco con platos, pistas, brazos y cabezal de lectura/escritura.
+\includegraphics[width=0.82\textwidth]{example-image}
+\caption{Disco como medio de almacenamiento por páginas: el costo dominante es acceder a la página correcta.}
+\end{figure}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Idea de solución: nodos grandes}
+\begin{block}{Principio de diseño}
+Un nodo de árbol B suele ocupar una página completa de disco. Así, una sola lectura trae muchas claves y muchos punteros a hijos.
+\end{block}
+\begin{itemize}
+  \item Cada nodo puede tener desde pocos hasta miles de hijos.
+  \item Al comparar dentro del nodo se decide entre muchos subárboles.
+  \item Menor altura implica menos accesos a disco.
+\end{itemize}
+\begin{alertblock}{Diferencia con un árbol binario}
+No se busca reducir comparaciones únicamente; se busca reducir páginas leídas o escritas.
+\end{alertblock}
+\end{frame}
+
+\begin{frame}{Modelo de costo en árboles B}
+\begin{description}
+  \item[DISK-READ$(x)$] Carga la página donde reside el nodo $x$ a memoria principal.
+  \item[DISK-WRITE$(x)$] Escribe en disco una página modificada.
+  \item[CPU] Costo de comparar y mover claves dentro de un nodo.
+  \item[Convención] La raíz se mantiene en memoria principal.
+\end{description}
+\vspace{2mm}
+\begin{block}{Criterio de análisis}
+Se reportan dos costos: número de accesos a disco y tiempo de CPU. En aplicaciones grandes, la E/S suele ser el factor decisivo.
+\end{block}
+\end{frame}
+
+\subsection{Definición formal y altura}
+
+\begin{frame}{Definición formal de árbol B}
+Un árbol B $T$ con raíz $T.\text{root}$ cumple:
+\begin{itemize}
+  \item Cada nodo $x$ contiene $x.n$ claves ordenadas:
+  \[
+    x.key_1 \le x.key_2 \le \cdots \le x.key_{x.n}.
+  \]
+  \item Si $x$ es interno, tiene $x.n+1$ hijos.
+  \item Todas las hojas están a la misma profundidad.
+  \item Cada nodo respeta límites inferior y superior de claves según el grado mínimo $t$.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Grado mínimo $t$ y capacidad de nodos}
+\begin{table}
+\centering
+\small
+\begin{tabular}{lll}
+\toprule
+Elemento & Mínimo & Máximo \\
+\midrule
+Claves en nodo no raíz & $t-1$ & $2t-1$ \\
+Hijos en nodo interno no raíz & $t$ & $2t$ \\
+Claves en raíz no vacía & $1$ & $2t-1$ \\
+\bottomrule
+\end{tabular}
+\caption{Restricciones de ocupación para un árbol B de grado mínimo $t\ge 2$.}
+\end{table}
+\begin{block}{Nodo lleno}
+Un nodo está lleno cuando contiene exactamente $2t-1$ claves.
+\end{block}
+\end{frame}
+
+\begin{frame}{Orden entre claves e hijos}
+\begin{block}{Propiedad de separación}
+Si $x$ tiene claves $x.key_1,\ldots,x.key_{x.n}$ y subárboles $x.c_1,\ldots,x.c_{x.n+1}$, entonces:
+\[
+  k_1 \le x.key_1 \le k_2 \le x.key_2 \le \cdots \le x.key_{x.n} \le k_{x.n+1},
+\]
+para cualquier clave $k_i$ almacenada en el subárbol $x.c_i$.
+\end{block}
+\begin{itemize}
+  \item El nodo actúa como un arreglo de separadores.
+  \item Buscar una clave equivale a elegir un intervalo.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Altura: resultado principal}
+\begin{block}{Teorema}
+Si $n\ge 1$, entonces cualquier árbol B con $n$ claves, altura $h$ y grado mínimo $t\ge 2$ cumple:
+\[
+  h \le \log_t\left(\frac{n+1}{2}\right).
+\]
+\end{block}
+\begin{itemize}
+  \item La raíz tiene al menos una clave.
+  \item En el peor caso, los demás nodos están en ocupación mínima.
+  \item El crecimiento es logarítmico, pero con base $t$.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Lectura intuitiva de la cota}
+\begin{columns}[T]
+\column{0.55\textwidth}
+\begin{itemize}
+  \item Si $t$ crece, la base del logaritmo crece.
+  \item Con factor de ramificación grande, la altura puede ser muy pequeña.
+  \item Por eso un árbol B puede indexar millones o miles de millones de claves con pocas lecturas.
+\end{itemize}
+\column{0.42\textwidth}
+\begin{figure}
+\centering
+% Insertar aquí: Figura 18.3 del capítulo, página 5 aproximadamente - árbol B de altura 2 con factor de ramificación 1001 y más de mil millones de claves.
+\includegraphics[width=0.9\textwidth]{example-image-b}
+\caption{Un factor de ramificación alto reduce drásticamente la altura y los accesos a disco.}
+\end{figure}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Notación y parámetros}
+\begin{description}
+  \item[$T$] Árbol B completo.
+  \item[$T.\text{root}$] Puntero a la raíz.
+  \item[$x.n$] Número de claves almacenadas en el nodo $x$.
+  \item[$x.key_i$] $i$-ésima clave del nodo $x$.
+  \item[$x.c_i$] $i$-ésimo hijo de $x$ si $x$ es interno.
+  \item[$x.leaf$] Booleano que indica si $x$ es hoja.
+  \item[$t$] Grado mínimo del árbol B.
+  \item[$h$] Altura del árbol.
+\end{description}
+\end{frame}
+
+\subsection{Operaciones básicas}
+
+\begin{frame}{Búsqueda en un árbol B}
+\begin{block}{Algoritmo: \textsc{B-Tree-Search}$(x,k)$}
+\small
+\textbf{Entrada:} nodo $x$ y clave buscada $k$.\newline
+\textbf{Salida:} par $(y,i)$ si $y.key_i=k$; en caso contrario, \textsc{NIL}.
+\begin{enumerate}
+  \item Buscar el primer índice $i$ tal que $k\le x.key_i$.
+  \item Si $k=x.key_i$, retornar $(x,i)$.
+  \item Si $x$ es hoja, retornar \textsc{NIL}.
+  \item En caso contrario, leer el hijo $x.c_i$ y continuar recursivamente.
+\end{enumerate}
+\end{block}
+\begin{alertblock}{Costo}
+Accesos a disco: $O(h)=O(\log_t n)$. CPU con búsqueda lineal interna: $O(th)=O(t\log_t n)$.
+\end{alertblock}
+\end{frame}
+
+\begin{frame}{Creación de un árbol B vacío}
+\begin{block}{Algoritmo: \textsc{B-Tree-Create}$(T)$}
+\small
+\textbf{Entrada:} árbol $T$ sin raíz inicializada.\newline
+\textbf{Salida:} árbol B vacío con raíz hoja.
+\begin{enumerate}
+  \item Reservar un nuevo nodo $x$.
+  \item Marcar $x.leaf=\textsc{True}$.
+  \item Inicializar $x.n=0$.
+  \item Escribir $x$ en disco.
+  \item Asignar $T.root=x$.
+\end{enumerate}
+\end{block}
+\begin{itemize}
+  \item Costo de disco: $O(1)$.
+  \item Tiempo de CPU: $O(1)$.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{División de un hijo lleno}
+\begin{columns}[T]
+\column{0.52\textwidth}
+\begin{block}{Idea de \textsc{Split-Child}}
+\small
+Si un hijo $y$ tiene $2t-1$ claves:
+\begin{enumerate}
+  \item Crear un nuevo nodo $z$.
+  \item Mover las $t-1$ claves mayores de $y$ a $z$.
+  \item Subir la clave mediana de $y$ al padre $x$.
+  \item Dejar $y$ y $z$ con $t-1$ claves cada uno.
+\end{enumerate}
+\end{block}
+\column{0.45\textwidth}
+\begin{figure}
+\centering
+% Insertar aquí: Figura 18.5 del capítulo, página 11 aproximadamente - división de un nodo lleno con t=4, donde la mediana sube al padre.
+\includegraphics[width=0.9\textwidth]{example-image-c}
+\caption{La división promueve la mediana y reparte las claves alrededor de ella.}
+\end{figure}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Inserción en una pasada descendente}
+\begin{block}{Algoritmo: \textsc{B-Tree-Insert}$(T,k)$}
+\small
+\textbf{Entrada:} árbol $T$ y clave nueva $k$.\newline
+\textbf{Salida:} árbol B válido que contiene $k$.
+\begin{enumerate}
+  \item Si la raíz está llena, crear una nueva raíz vacía.
+  \item Convertir la raíz antigua en hijo de la nueva raíz.
+  \item Dividir la raíz antigua.
+  \item Insertar $k$ en un nodo garantizado como no lleno.
+  \item Al descender, dividir cada hijo lleno antes de entrar en él.
+\end{enumerate}
+\end{block}
+\begin{alertblock}{Clave del método}
+Nunca se desciende hacia un nodo lleno; por eso no se necesita retroceder.
+\end{alertblock}
+\end{frame}
+
+\begin{frame}[allowframebreaks]{Eliminación: casos principales}
+\small
+\begin{block}{Algoritmo: \textsc{B-Tree-Delete}$(x,k)$}
+\textbf{Entrada:} nodo raíz del subárbol $x$ y clave $k$.\newline
+\textbf{Salida:} árbol B válido sin la clave $k$ si esta existía.
+\end{block}
+\begin{enumerate}
+  \item Si $k$ está en una hoja, se elimina directamente.
+  \item Si $k$ está en un nodo interno:
+  \begin{enumerate}
+    \item Si el hijo precedente tiene al menos $t$ claves, reemplazar $k$ por su predecesor.
+    \item Si el hijo siguiente tiene al menos $t$ claves, reemplazar $k$ por su sucesor.
+    \item Si ambos hijos tienen $t-1$ claves, fusionar hijos con $k$ y continuar.
+  \end{enumerate}
+  \item Si $k$ no está en el nodo interno, preparar el hijo antes de descender:
+  \begin{enumerate}
+    \item Prestar una clave desde un hermano con al menos $t$ claves.
+    \item Fusionar con un hermano si ambos tienen $t-1$ claves.
+  \end{enumerate}
+\end{enumerate}
+\framebreak
+\begin{figure}
+\centering
+% Insertar aquí: Figura 18.8 del capítulo, páginas 17 y 18 aproximadamente - casos de eliminación en árbol B con t=3, incluyendo eliminación en hoja, reemplazo por predecesor, fusión y reducción de altura.
+\includegraphics[width=0.74\textwidth]{example-image}
+\caption{La eliminación mantiene la ocupación mínima mediante préstamo, reemplazo o fusión.}
+\end{figure}
+\end{frame}
+
+\begin{frame}{Resumen de complejidades}
+\begin{table}
+\centering
+\small
+\begin{tabular}{lll}
+\toprule
+Operación & Accesos a disco & Tiempo CPU \\
+\midrule
+Búsqueda & $O(h)=O(\log_t n)$ & $O(t\log_t n)$ \\
+Creación & $O(1)$ & $O(1)$ \\
+División de hijo & $O(1)$ & $O(t)$ \\
+Inserción & $O(h)=O(\log_t n)$ & $O(t\log_t n)$ \\
+Eliminación & $O(h)=O(\log_t n)$ & $O(t\log_t n)$ \\
+\bottomrule
+\end{tabular}
+\caption{Costos asintóticos de las operaciones básicas en árboles B.}
+\end{table}
+\begin{block}{Resultado operativo}
+El árbol B convierte operaciones dinámicas sobre conjuntos grandes en recorridos de pocas páginas.
+\end{block}
+\end{frame}
+
+\subsection{Ejemplo aplicativo}
+
+\begin{frame}{Aplicación: índice de registros por clave}
+\begin{block}{Escenario didáctico}
+Una municipalidad mantiene registros de expedientes. Cada expediente tiene una clave numérica y se requiere buscar, insertar y reportar el orden de claves sin cargar todo el archivo en memoria.
+\end{block}
+\begin{itemize}
+  \item Cada nodo representa una página de disco.
+  \item Cada clave representa el identificador de un expediente.
+  \item Usaremos grado mínimo $t=2$, es decir, un árbol 2-3-4.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Datos del ejemplo}
+\begin{block}{Secuencia de inserción}
+\[
+10,20,5,6,12,30,7,17,3,4,2,1,15,16,18
+\]
+\end{block}
+\begin{block}{Consultas de búsqueda}
+\[
+6,\quad 15,\quad 99
+\]
+\end{block}
+\begin{itemize}
+  \item Se insertan claves una por una.
+  \item Cuando una página está llena, se divide antes de descender.
+  \item La clave $99$ permite verificar una búsqueda fallida.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Resultado esperado del ejemplo}
+\begin{table}
+\centering
+\small
+\scriptsize
+\begin{tabular}{p{0.25\textwidth}p{0.38\textwidth}p{0.24\textwidth}}
+\toprule
+Medida & Resultado esperado & Interpretación \\
+\midrule
+Recorrido ordenado & $1,2,3,4,5,6,7,10,$\newline $12,15,16,17,18,20,30$ & Índice correcto \\
+Altura final & Pequeña & Pocas páginas leídas \\
+Búsqueda de $6$ & Encontrada & Existe expediente \\
+Búsqueda de $15$ & Encontrada & Existe expediente \\
+Búsqueda de $99$ & No encontrada & Expediente ausente \\
+\bottomrule
+\end{tabular}
+\caption{Comprobaciones que resuelve el código Python del ejemplo aplicativo.}
+\end{table}
+\end{frame}
+
+\begin{frame}{Resolución computacional del ejemplo}
+\begin{block}{Qué hace el script Python entregado}
+\small
+\begin{enumerate}
+  \item Implementa nodos de árbol B con claves e hijos.
+  \item Inserta la secuencia del ejemplo usando división previa al descenso.
+  \item Imprime la estructura por niveles después de cada inserción.
+  \item Reporta recorrido ordenado, altura, número de nodos y búsquedas.
+  \item Estima accesos a disco en búsquedas suponiendo raíz residente en memoria.
+\end{enumerate}
+\end{block}
+\begin{alertblock}{Interpretación}
+El objetivo no es simular un disco real, sino mostrar cómo la estructura reduce la cantidad de páginas visitadas.
+\end{alertblock}
+\end{frame}
+
+\subsection{Discusión y cierre}
+
+\begin{frame}{Resultados y discusión}
+\begin{itemize}
+  \item El beneficio principal aparece cuando el costo de leer una página domina sobre el costo de comparar claves en memoria.
+  \item La inserción mantiene el árbol balanceado mediante divisiones locales.
+  \item La eliminación es más compleja porque debe evitar nodos con menos de $t-1$ claves.
+  \item En sistemas reales se usan variantes como B$^+$-trees para maximizar la ramificación interna y facilitar recorridos por rango.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Conclusiones y trabajo futuro}
+\begin{block}{Conclusiones}
+\begin{itemize}
+  \item Los árboles B son árboles de búsqueda balanceados optimizados para páginas de almacenamiento secundario.
+  \item Su altura está acotada por $\log_t((n+1)/2)$, con $t$ potencialmente grande.
+  \item Búsqueda, inserción y eliminación requieren $O(\log_t n)$ accesos a disco.
+\end{itemize}
+\end{block}
+\begin{block}{Trabajo futuro}
+\begin{itemize}
+  \item Comparar árboles B con B$^+$-trees en consultas por rango.
+  \item Implementar mediciones reales con tamaños de página y caché.
+  \item Analizar políticas de ocupación y re-balanceo en bases de datos.
+\end{itemize}
+\end{block}
+\end{frame}
