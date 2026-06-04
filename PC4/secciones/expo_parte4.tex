@@ -1,0 +1,192 @@
+\subsection{Modelo del problema}
+
+\begin{frame}{Tema 4: Arranging Packing in a Container}
+\small
+\begin{block}{Problema}
+Se tiene un contenedor rectangular de dimensiones $W\times H$ y un conjunto de objetos rectangulares:
+\[
+I=\{i_1,i_2,\ldots,i_n\}.
+\]
+Cada objeto $i$ tiene ancho $w_i$, alto $h_i$, valor $v_i$ y área:
+\[
+a_i=w_i h_i.
+\]
+\end{block}
+\begin{alertblock}{Objetivo}
+Seleccionar y ubicar un subconjunto de objetos, sin superposición, maximizando el valor total colocado.
+\end{alertblock}
+\end{frame}
+
+\begin{frame}{Formulación matemática del packing}
+\small
+\begin{block}{Función objetivo}
+\[
+\max \sum_{i\in S} v_i.
+\]
+\end{block}
+\begin{block}{Restricciones de contención}
+Para cada objeto colocado:
+\[
+0\le x_i,
+\qquad 0\le y_i,
+\qquad x_i+w_i\le W,
+\qquad y_i+h_i\le H.
+\]
+\end{block}
+\begin{block}{No superposición}
+Para dos objetos $i$ y $j$, debe cumplirse al menos una separación:
+\[
+x_i+w_i\le x_j\quad \text{o}\quad x_j+w_j\le x_i\quad \text{o}\quad
+y_i+h_i\le y_j\quad \text{o}\quad y_j+h_j\le y_i.
+\]
+\end{block}
+\end{frame}
+
+\begin{frame}{Objetos del algoritmo}
+\scriptsize
+\begin{table}
+\centering
+\caption{Objetos para Branch \& Bound en packing.}
+\begin{tabular}{p{0.18\textwidth}p{0.73\textwidth}}
+\toprule
+\textbf{Objeto} & \textbf{Propiedades principales} \\
+\midrule
+\texttt{Item} & \texttt{id}, $w$, $h$, $value$, $area=w\cdot h$, $density=value/area$, \texttt{rotatable}. \\
+\texttt{Placement} & \texttt{item\_id}, coordenadas $(x,y)$, tamaño usado $(w,h)$, valor y bandera \texttt{rotated}. \\
+\texttt{Node} & índice $k$, colocaciones actuales, valor acumulado, área usada y cota superior. \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{block}{Decisión por nivel}
+En cada nivel se decide colocar el objeto actual en alguna posición factible, colocarlo rotado si se permite, o descartarlo.
+\end{block}
+\end{frame}
+
+\subsection{Método}
+
+\begin{frame}{Puntos candidatos y factibilidad}
+\small
+\begin{block}{Puntos candidatos tipo bottom-left}
+Para evitar infinitas posiciones, se usa un conjunto finito de puntos:
+\[
+\{(0,0)\}\cup \{(p.x+p.w,p.y),(p.x,p.y+p.h): p\in \texttt{placements}\}.
+\]
+Cada objeto colocado genera un punto a su derecha y otro encima.
+\end{block}
+\begin{block}{Verificación de factibilidad}
+Una colocación $(x,y,w,h)$ es factible si:
+\begin{itemize}
+  \item no excede el contenedor: $x+w\le W$ y $y+h\le H$;
+  \item no se superpone con ningún rectángulo ya colocado.
+\end{itemize}
+\end{block}
+\end{frame}
+
+\begin{frame}{Cota superior por relajación de área}
+\small
+Sea el área total del contenedor:
+\[
+A_c=WH,
+\]
+y el área libre:
+\[
+A_l=A_c-\texttt{area\_usada}.
+\]
+\begin{block}{Relajación optimista}
+La cota superior agrega objetos restantes como si pudieran fraccionarse por área y como si la geometría no importara.
+\end{block}
+\begin{alertblock}{Uso en la poda}
+Si:
+\[
+\texttt{upperBound}\le \texttt{bestValue},
+\]
+la rama se poda porque ni siquiera el escenario optimista supera la mejor solución.
+\end{alertblock}
+\end{frame}
+
+\begin{frame}{Algoritmo de Branch \& Bound para packing}
+\begin{block}{Algoritmo: BnBPacking}
+\small
+\textbf{Entrada:} objetos \texttt{Items}, ancho $W$, alto $H$.\\
+\textbf{Salida:} mejor valor y mejores colocaciones.
+\vspace{1mm}
+\begin{enumerate}
+  \item Ordenar objetos por densidad $value/area$ de mayor a menor.
+  \item Inicializar \texttt{bestValue} en cero.
+  \item Llamar a \texttt{BnB(0, [ ], 0, 0)}.
+  \item En cada nodo, calcular la cota superior.
+  \item Si la cota no mejora, podar.
+  \item Si quedan objetos, probar orientaciones y puntos candidatos factibles.
+  \item También explorar la rama de no colocar el objeto.
+\end{enumerate}
+\end{block}
+\end{frame}
+
+\subsection{Ejemplo aplicativo}
+
+\begin{frame}{Ejemplo aplicativo: contenedor $6\times5$}
+\scriptsize
+\begin{table}
+\centering
+\caption{Objetos del ejemplo de packing.}
+\begin{tabular}{ccccc}
+\toprule
+\textbf{Objeto} & \textbf{Dimensiones} & \textbf{Valor} & \textbf{Área} & \textbf{Densidad} \\
+\midrule
+A & $4\times3$ & 12 & 12 & 1.00 \\
+B & $3\times3$ & 9 & 9 & 1.00 \\
+C & $2\times4$ & 8 & 8 & 1.00 \\
+D & $2\times2$ & 4 & 4 & 1.00 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{block}{Ramas principales del ejemplo}
+\begin{itemize}
+  \item La traza didáctica del documento muestra $B$ en $(0,0)$, $C$ en $(3,0)$ y $D$ en $(0,3)$, con valor $21$.
+  \item Una búsqueda completa debe seguir explorando, porque otras ramas pueden mejorar esa solución inicial.
+\end{itemize}
+\end{block}
+\end{frame}
+
+\begin{frame}{Ejemplo aplicativo: mejor solución por búsqueda completa}
+\scriptsize
+\begin{table}
+\centering
+\caption{Colocación factible con valor total 25 cuando se permite rotación.}
+\begin{tabular}{ccccc}
+\toprule
+\textbf{Objeto} & \textbf{Posición} & \textbf{Tamaño usado} & \textbf{Valor} & \textbf{Comentario} \\
+\midrule
+A & $(0,0)$ & $3\times4$ & 12 & A rotado \\
+B & $(3,0)$ & $3\times3$ & 9 & a la derecha de A \\
+D & $(3,3)$ & $2\times2$ & 4 & encima de B \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{alertblock}{Resultado de la implementación completa}
+\[
+\texttt{bestValue}=12+9+4=25.
+\]
+Este resultado ilustra por qué Branch \& Bound debe comparar todas las ramas no podadas, no solo la primera solución buena.
+\end{alertblock}
+\end{frame}
+
+\subsection{Complejidad}
+
+\begin{frame}{Complejidad y conclusión}
+\footnotesize
+\begin{block}{Número de ramas}
+Con $k$ objetos colocados hay $O(k)$ puntos candidatos y hasta dos orientaciones. Incluyendo la rama de descarte, una aproximación por nivel es $O(2k+1)$.
+En peor caso:
+\[
+O\left(\prod_{k=1}^{n}(2k+1)\right),
+\]
+que crece exponencialmente y puede acotarse como $O(c^n n!)$.
+\end{block}
+\begin{block}{Factibilidad y espacio}
+Cada intento se compara con hasta $k$ objetos colocados: $O(k)$. Con búsqueda en profundidad, el espacio adicional es $O(n)$.
+\end{block}
+\begin{alertblock}{Conclusión}
+La cota por área es rápida y útil, pero optimista. Combinada con puntos bottom-left y rotación, permite resolver instancias pequeñas o medianas.
+\end{alertblock}
+\end{frame}

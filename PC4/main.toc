@@ -1,0 +1,21 @@
+\babel@toc {spanish}{}\relax 
+\beamer@sectionintoc {1}{Tema 1: Backtracking aplicado al TSP}{3}{0}{1}
+\beamer@subsectionintoc {1}{1}{Modelo del problema}{4}{0}{1}
+\beamer@subsectionintoc {1}{2}{Método}{7}{0}{1}
+\beamer@subsectionintoc {1}{3}{Ejemplo aplicativo}{10}{0}{1}
+\beamer@subsectionintoc {1}{4}{Complejidad}{11}{0}{1}
+\beamer@sectionintoc {2}{Tema 2: Búsqueda de palabras por Backtracking}{12}{0}{2}
+\beamer@subsectionintoc {2}{1}{Modelo del problema}{13}{0}{2}
+\beamer@subsectionintoc {2}{2}{Método}{16}{0}{2}
+\beamer@subsectionintoc {2}{3}{Ejemplo aplicativo}{19}{0}{2}
+\beamer@subsectionintoc {2}{4}{Complejidad}{20}{0}{2}
+\beamer@sectionintoc {3}{Tema 3: Branch \& Bound aplicado al TSP}{21}{0}{3}
+\beamer@subsectionintoc {3}{1}{Modelo del problema}{22}{0}{3}
+\beamer@subsectionintoc {3}{2}{Método}{25}{0}{3}
+\beamer@subsectionintoc {3}{3}{Ejemplo aplicativo}{27}{0}{3}
+\beamer@subsectionintoc {3}{4}{Complejidad}{29}{0}{3}
+\beamer@sectionintoc {4}{Tema 4: Branch \& Bound para packing en contenedor}{30}{0}{4}
+\beamer@subsectionintoc {4}{1}{Modelo del problema}{31}{0}{4}
+\beamer@subsectionintoc {4}{2}{Método}{34}{0}{4}
+\beamer@subsectionintoc {4}{3}{Ejemplo aplicativo}{37}{0}{4}
+\beamer@subsectionintoc {4}{4}{Complejidad}{39}{0}{4}

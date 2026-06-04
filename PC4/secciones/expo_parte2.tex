@@ -1,0 +1,185 @@
+\subsection{Modelo del problema}
+
+\begin{frame}{Tema 2: búsqueda de palabras en un tablero}
+\small
+\begin{block}{Entrada}
+Un tablero rectangular de letras $B$ de tamaño $n\times m$ y una palabra objetivo:
+\[
+W=w_0w_1\ldots w_{L-1}.
+\]
+\end{block}
+\begin{block}{Reglas}
+\begin{itemize}
+  \item Se puede avanzar arriba, abajo, izquierda o derecha.
+  \item Cada celda puede usarse a lo más una vez en la misma ruta.
+  \item La secuencia recorrida debe coincidir carácter por carácter con $W$.
+\end{itemize}
+\end{block}
+\end{frame}
+
+\begin{frame}{Formulación de validez}
+\small
+Se busca una secuencia de posiciones:
+\[
+(r_0,c_0),(r_1,c_1),\ldots,(r_{L-1},c_{L-1})
+\]
+tal que, para todo $0\le k<L$:
+\[
+B[r_k][c_k]=w_k.
+\]
+La adyacencia entre posiciones consecutivas exige:
+\[
+|r_k-r_{k-1}|+|c_k-c_{k-1}|=1.
+\]
+Y la restricción de no repetición es:
+\[
+(r_i,c_i)\ne (r_j,c_j),\qquad i\ne j.
+\]
+\begin{alertblock}{Tipo de problema}
+Es un problema de decisión: responde \textbf{existe} o \textbf{no existe} una ruta válida.
+\end{alertblock}
+\end{frame}
+
+\begin{frame}{Objetos y direcciones de movimiento}
+\scriptsize
+\begin{table}
+\centering
+\caption{Objetos usados en la búsqueda de palabras.}
+\begin{tabular}{p{0.20\textwidth}p{0.20\textwidth}p{0.50\textwidth}}
+\toprule
+\textbf{Objeto} & \textbf{Tipo} & \textbf{Descripción} \\
+\midrule
+$B$ & matriz & Tablero de letras $n\times m$. \\
+$W$ & cadena & Palabra objetivo de longitud $L$. \\
+$n,m$ & enteros & Filas y columnas. \\
+$r,c$ & enteros & Coordenadas de una celda. \\
+$k$ & entero & Índice del carácter buscado. \\
+\texttt{Visitado} & matriz booleana & Evita reutilizar celdas en una ruta. \\
+\texttt{Direcciones} & lista de pares & $(-1,0),(1,0),(0,-1),(0,1)$. \\
+\bottomrule
+\end{tabular}
+\end{table}
+\end{frame}
+
+\subsection{Método}
+
+\begin{frame}{Intuición de exploración y retroceso}
+\small
+\begin{columns}[T]
+\column{0.48\textwidth}
+\begin{block}{Explorar}
+\begin{enumerate}
+  \item Buscar celdas con la primera letra.
+  \item Marcar la celda actual.
+  \item Probar vecinos compatibles con la siguiente letra.
+\end{enumerate}
+\end{block}
+\column{0.48\textwidth}
+\begin{alertblock}{Retroceder}
+Cuando una dirección falla:
+\begin{itemize}
+  \item se desmarca la celda,
+  \item se regresa al estado anterior,
+  \item se intenta otra dirección.
+\end{itemize}
+\end{alertblock}
+\end{columns}
+\vspace{2mm}
+\begin{block}{Clave}
+El estado parcial es la ruta de celdas ya elegidas y el índice $k$ del próximo carácter.
+\end{block}
+\end{frame}
+
+\begin{frame}{Algoritmo principal}
+\begin{block}{Algoritmo: ExistePalabra}
+\small
+\textbf{Entrada:} tablero $B$ y palabra $W$.\\
+\textbf{Salida:} verdadero si la palabra puede formarse.
+\vspace{1mm}
+\begin{enumerate}
+  \item Obtener $n$, $m$ y $L$.
+  \item Crear una matriz \texttt{Visitado} inicializada en falso.
+  \item Para cada celda $(r,c)$ del tablero:
+  \begin{enumerate}
+    \item si $B[r][c]=W[0]$, llamar a \texttt{Buscar(B,W,r,c,0,Visitado)};
+    \item si la llamada retorna verdadero, terminar con verdadero.
+  \end{enumerate}
+  \item Si ninguna ruta funciona, retornar falso.
+\end{enumerate}
+\end{block}
+\end{frame}
+
+\begin{frame}{Procedimiento recursivo}
+\begin{block}{Algoritmo: Buscar}
+\small
+\textbf{Entrada:} celda $(r,c)$ e índice $k$.\\
+\textbf{Salida:} verdadero si desde esa celda se completa la palabra.
+\vspace{1mm}
+\begin{enumerate}
+  \item Si $k=L$, retornar verdadero.
+  \item Si $(r,c)$ está fuera del tablero, retornar falso.
+  \item Si la celda está visitada o $B[r][c]\ne W[k]$, retornar falso.
+  \item Marcar $(r,c)$ como visitada.
+  \item Probar las cuatro direcciones con $k+1$.
+  \item Si alguna funciona, retornar verdadero.
+  \item Desmarcar $(r,c)$ y retornar falso.
+\end{enumerate}
+\end{block}
+\end{frame}
+
+\subsection{Ejemplo aplicativo}
+
+\begin{frame}{Ejemplo aplicativo: palabra \texttt{CASA}}
+\scriptsize
+\begin{columns}[T]
+\column{0.35\textwidth}
+\begin{table}
+\centering
+\caption{Tablero de letras.}
+\begin{tabular}{cccc}
+C & A & S & A \\
+P & E & R & O \\
+L & A & T & A \\
+\end{tabular}
+\end{table}
+\column{0.60\textwidth}
+\begin{block}{Ruta encontrada}
+\begin{tabular}{cccp{0.25\textwidth}}
+\toprule
+\textbf{Paso} & \textbf{Celda} & \textbf{Letra} & \textbf{Acción} \\
+\midrule
+1 & $(0,0)$ & C & coincide y marca \\
+2 & $(0,1)$ & A & coincide y marca \\
+3 & $(0,2)$ & S & coincide y marca \\
+4 & $(0,3)$ & A & completa palabra \\
+\bottomrule
+\end{tabular}
+\end{block}
+\end{columns}
+\vspace{1mm}
+\begin{alertblock}{Resultado}
+La ruta $(0,0)\to(0,1)\to(0,2)\to(0,3)$ forma \texttt{CASA}; el algoritmo retorna verdadero.
+\end{alertblock}
+\end{frame}
+
+\subsection{Complejidad}
+
+\begin{frame}{Complejidad y conclusión}
+\small
+\begin{block}{Tiempo}
+Hay $nm$ posibles celdas iniciales. Desde la primera celda hay hasta 4 direcciones y luego aproximadamente 3 opciones efectivas:
+\[
+O\bigl(nm\cdot 4\cdot 3^{L-1}\bigr)=O(nm\cdot 3^L).
+\]
+Una cota general menos ajustada es $O(nm\cdot 4^L)$.
+\end{block}
+\begin{block}{Espacio}
+\[
+O(nm+L),
+\]
+por la matriz de visitados y la pila recursiva. Si el tablero se marca directamente, puede reducirse a $O(L)$ adicional.
+\end{block}
+\begin{alertblock}{Conclusión}
+El método es natural para tableros moderados: explora caminos válidos y retrocede al encontrar contradicciones.
+\end{alertblock}
+\end{frame}

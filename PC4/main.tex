@@ -1,0 +1,89 @@
+\documentclass{beamer}%Tipo de cocumento
+\usetheme{Madrid}%Tema
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[spanish]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{tikz}
+\usetikzlibrary{positioning,calc,babel}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{upquote}
+\usepackage{booktabs}
+\usepackage{caption}
+\usepackage{graphicx}
+\usepackage{url}
+\usepackage{mwe}
+\usepackage{listings}
+
+\lstset{
+  language=Python,
+  basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\color{blue},
+  commentstyle=\color{gray},
+  stringstyle=\color{teal},
+  showstringspaces=false,
+  breaklines=true,
+  frame=single
+}
+
+\setbeamertemplate{navigation symbols}{}
+%\setbeamertemplate{footline}[frame number]
+\captionsetup{font=scriptsize}
+
+
+\newcommand\NomAlUno{Delgado Romero, Gustavo}
+\newcommand\SigAlUno{D., G.}
+\newcommand\NomAlDos{Quintanilla Quispe, Dylan}
+\newcommand\SigAlDos{Q., D.}
+\newcommand\NomAlTres{Huanca Figueroa, Sergio}
+\newcommand\SigAlTres{H., S.}
+
+
+\titlegraphic { 
+\begin{tikzpicture}[overlay,remember picture]
+    \node[left=0.3cm] at (current page.333){
+        \includegraphics[width=3cm]{imagenes/logo UNI.jpg}
+    };
+\end{tikzpicture}
+}
+
+\title[BT y B \& B]{Backtracking y Branch \& Bound en problemas combinatorios}
+\author[\SigAlUno \and \SigAlTres]{\NomAlUno \inst{1}  \and \NomAlTres \inst{2}}
+\institute[UNI-FC]{
+  \inst{}%
+  Facultad de Ciencias\\Escuela profesional de Ciencias de la computación\\
+  Universidad Nacional de Ingeniería
+}
+
+\date{04 de junio de 2026}
+
+\AtBeginSection[]{
+\begin{frame}{Ruta de la exposición}
+\tableofcontents[currentsection,sectionstyle=show/hide,hideothersubsections]
+\end{frame}
+}
+
+\begin{document}
+
+\begin{frame}[plain]
+\titlepage
+\end{frame}
+
+\begin{frame}{Contenido}
+\tableofcontents[currentsection,hideallsubsections]
+\end{frame}
+
+
+\section{Tema 1: Backtracking aplicado al TSP}
+\input{secciones/expo_parte1.tex}
+\section{Tema 2: Búsqueda de palabras por Backtracking}
+\input{secciones/expo_parte2.tex}
+\section{Tema 3: Branch \& Bound aplicado al TSP}
+\input{secciones/expo_parte3.tex}
+\section{Tema 4: Branch \& Bound para packing en contenedor}
+\input{secciones/expo_parte4.tex}
+
+
+\end{document}

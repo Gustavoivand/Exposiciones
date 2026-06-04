@@ -1,0 +1,185 @@
+\subsection{Modelo del problema}
+
+\begin{frame}{Tema 1: problema TSP por Backtracking}
+\small
+\begin{block}{Idea central}
+El problema del agente viajero busca un ciclo de costo mínimo que:
+\begin{itemize}
+  \item parte de una ciudad inicial $s$,
+  \item visita cada ciudad exactamente una vez,
+  \item regresa a $s$,
+  \item minimiza distancia, tiempo o costo total.
+\end{itemize}
+\end{block}
+
+\begin{alertblock}{Por qué usar Backtracking}
+Se construyen rutas parciales y se abandona una rama cuando su costo acumulado ya no puede superar a la mejor solución conocida.
+\end{alertblock}
+\end{frame}
+
+\begin{frame}{Formulación del tour}
+\small
+Sea un grafo completo ponderado:
+\[
+G=(V,E),\qquad V=\{v_0,v_1,\ldots,v_{n-1}\}.
+\]
+Cada arista $(v_i,v_j)$ tiene costo $w(i,j)$. Para una permutación de ciudades:
+\[
+P=(s,v_{p_1},v_{p_2},\ldots,v_{p_{n-1}},s),
+\]
+el costo total es:
+\[
+\operatorname{costo}(P)=w(s,v_{p_1})+
+\sum_{i=1}^{n-2} w(v_{p_i},v_{p_{i+1}})+w(v_{p_{n-1}},s).
+\]
+\begin{block}{Objetivo}
+Encontrar $P^*$ tal que $\operatorname{costo}(P^*)$ sea mínimo entre todos los ciclos hamiltonianos factibles.
+\end{block}
+\end{frame}
+
+\begin{frame}{Notación y parámetros}
+\scriptsize
+\begin{table}
+\centering
+\caption{Objetos principales del Backtracking para TSP.}
+\begin{tabular}{p{0.22\textwidth}p{0.21\textwidth}p{0.47\textwidth}}
+\toprule
+\textbf{Objeto} & \textbf{Tipo} & \textbf{Uso} \\
+\midrule
+$W$ & matriz $n\times n$ & Guarda el costo entre cada par de ciudades. \\
+$n$ & entero & Número total de ciudades. \\
+$s$ & entero & Ciudad inicial. \\
+\texttt{camino} & arreglo & Ruta parcial construida. \\
+\texttt{visitado} & booleanos & Marca si una ciudad ya fue usada. \\
+\texttt{mejorCamino} & arreglo & Mejor ciclo hallado. \\
+\texttt{mejorCosto} & número & Menor costo encontrado hasta el momento. \\
+$u,k$ & enteros & Ciudad actual y profundidad de búsqueda. \\
+\texttt{costoActual} & número & Costo acumulado de la ruta parcial. \\
+\bottomrule
+\end{tabular}
+\end{table}
+\end{frame}
+
+\subsection{Método}
+
+\begin{frame}{Árbol de búsqueda y criterio de poda}
+\small
+\begin{columns}[T]
+\column{0.50\textwidth}
+\begin{block}{Construcción incremental}
+\begin{enumerate}
+  \item Se fija la ciudad inicial $s$.
+  \item En cada nivel se elige una ciudad no visitada.
+  \item Al llegar al nivel $n$, se cierra el ciclo regresando a $s$.
+\end{enumerate}
+\end{block}
+\column{0.46\textwidth}
+\begin{alertblock}{Poda por costo}
+Si al extender una ruta se obtiene:
+\[
+\texttt{nuevoCosto}\ge \texttt{mejorCosto},
+\]
+la rama se descarta porque agregar más aristas no reducirá el costo acumulado.
+\end{alertblock}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Algoritmo principal}
+\begin{block}{Algoritmo: TSPBacktracking}
+\small
+\textbf{Entrada:} matriz de costos $W$, número de ciudades $n$, ciudad inicial $s$.\\
+\textbf{Salida:} mejor ruta y menor costo.
+\vspace{1mm}
+\begin{enumerate}
+  \item Inicializar $\texttt{mejorCosto}\leftarrow \infty$ y $\texttt{mejorCamino}\leftarrow [\ ]$.
+  \item Definir $\texttt{camino}[0]\leftarrow s$.
+  \item Marcar todas las ciudades como no visitadas.
+  \item Marcar $s$ como visitada.
+  \item Llamar a \texttt{Backtrack(s, 1, 0)}.
+  \item Retornar $(\texttt{mejorCamino},\texttt{mejorCosto})$.
+\end{enumerate}
+\end{block}
+\end{frame}
+
+\begin{frame}{Procedimiento recursivo}
+\begin{block}{Algoritmo: Backtrack}
+\small
+\textbf{Entrada:} ciudad actual $u$, nivel $k$, costo acumulado $c$.\\
+\textbf{Salida:} actualiza la mejor solución global.
+\vspace{1mm}
+\begin{enumerate}
+  \item Si $k=n$, calcular $c+W[u][s]$ y actualizar si mejora.
+  \item En otro caso, recorrer cada ciudad $v$ no visitada.
+  \item Calcular $\texttt{nuevoCosto}=c+W[u][v]$.
+  \item Si $\texttt{nuevoCosto}<\texttt{mejorCosto}$:
+  \begin{enumerate}
+    \item agregar $v$ al camino,
+    \item marcar $v$ como visitada,
+    \item llamar recursivamente a \texttt{Backtrack(v, k+1, nuevoCosto)},
+    \item desmarcar $v$ al retroceder.
+  \end{enumerate}
+\end{enumerate}
+\end{block}
+\end{frame}
+
+\subsection{Ejemplo aplicativo}
+
+\begin{frame}{Ejemplo aplicativo: cuatro ciudades}
+\scriptsize
+\begin{columns}[T]
+\column{0.42\textwidth}
+\begin{table}
+\centering
+\caption{Matriz de costos del ejemplo.}
+\begin{tabular}{c|rrrr}
+ & A & B & C & D \\
+\hline
+A & 0 & 10 & 15 & 20 \\
+B & 10 & 0 & 35 & 25 \\
+C & 15 & 35 & 0 & 30 \\
+D & 20 & 25 & 30 & 0 \\
+\end{tabular}
+\end{table}
+\column{0.55\textwidth}
+\begin{block}{Rutas relevantes}
+\begin{tabular}{p{0.45\textwidth}rp{0.22\textwidth}}
+\toprule
+\textbf{Ruta} & \textbf{Costo} & \textbf{Acción} \\
+\midrule
+A--B--C--D--A & 95 & primera mejor \\
+A--B--D--C--A & 80 & mejora \\
+A--C--D--B--A & 80 & empata \\
+A--D--C--B & 85 parcial & se poda \\
+\bottomrule
+\end{tabular}
+\end{block}
+\end{columns}
+\vspace{1mm}
+\begin{alertblock}{Resultado}
+La mejor ruta obtenida es $A\to B\to D\to C\to A$ con costo $10+25+30+15=80$.
+\end{alertblock}
+\end{frame}
+
+\subsection{Complejidad}
+
+\begin{frame}{Complejidad y lectura crítica}
+\small
+\begin{block}{Número de rutas}
+Al fijar la ciudad inicial quedan $n-1$ ciudades por ordenar:
+\[
+(n-1)!.
+\]
+\end{block}
+\begin{block}{Tiempo}
+En cada llamada se revisan hasta $n$ candidatas:
+\[
+T(n)=O\bigl(n(n-1)!\bigr)=O(n!),\qquad T(n)=\Theta(n!)\ \text{en peor caso}.
+\]
+\end{block}
+\begin{block}{Espacio}
+Sin contar la matriz de entrada: $O(n)$ por camino, visitados y pila recursiva. Contando $W$: $O(n^2)$.
+\end{block}
+\begin{alertblock}{Conclusión}
+Es exacto y simple, pero apropiado solo para instancias pequeñas o medianas.
+\end{alertblock}
+\end{frame}

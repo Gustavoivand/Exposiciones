@@ -1,0 +1,180 @@
+\subsection{Modelo del problema}
+
+\begin{frame}{Tema 3: TSP con Branch \& Bound}
+\small
+\begin{block}{Mismo objetivo, estrategia distinta}
+Se busca el ciclo hamiltoniano mínimo, pero ahora se priorizan rutas parciales con mejor promesa.
+\end{block}
+\begin{block}{Dos operaciones}
+\begin{description}
+  \item[Branch:] expandir una ruta parcial agregando una ciudad no visitada.
+  \item[Bound:] calcular una cota inferior del costo total posible desde esa ruta parcial.
+\end{description}
+\end{block}
+\begin{alertblock}{Poda}
+Si la cota inferior de un nodo es mayor o igual que el mejor costo actual, ese nodo no puede mejorar la solución y se descarta.
+\end{alertblock}
+\end{frame}
+
+\begin{frame}{Nodo y cola de prioridad}
+\scriptsize
+\begin{table}
+\centering
+\caption{Estructura de un nodo en Branch \& Bound para TSP.}
+\begin{tabular}{p{0.24\textwidth}p{0.62\textwidth}}
+\toprule
+\textbf{Propiedad} & \textbf{Descripción} \\
+\midrule
+\texttt{ruta} & Lista ordenada de ciudades visitadas. \\
+\texttt{actual} & Última ciudad de la ruta parcial. \\
+\texttt{visitadas} & Conjunto de ciudades ya incluidas. \\
+\texttt{noVisitadas} & Conjunto de ciudades pendientes. \\
+$g$ & Costo acumulado de la ruta parcial. \\
+$LB$ & Cota inferior del costo total posible. \\
+\texttt{nivel} & Cantidad de ciudades ya visitadas. \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{block}{Estructuras globales}
+$Q$ es una cola de prioridad ordenada por menor $LB$; además se mantienen \texttt{mejorCosto} y \texttt{mejorRuta}.
+\end{block}
+\end{frame}
+
+\begin{frame}{Cota inferior basada en MST}
+\small
+Para un nodo con ciudad actual $u$, costo acumulado $g$, ciudad inicial $s$ y conjunto de pendientes $U$:
+\[
+LB = g + \min_{v\in U} W[u][v] + MST(U) + \min_{v\in U} W[v][s].
+\]
+\begin{description}
+  \item[$g$] costo ya recorrido;
+  \item[$\min_{v\in U} W_{uv}$] salida mínima hacia una ciudad pendiente;
+  \item[$MST(U)$] costo mínimo para conectar las pendientes;
+  \item[$\min_{v\in U} W_{vs}$] regreso mínimo hacia la ciudad inicial.
+\end{description}
+Si $U=\emptyset$:
+\[
+LB=g+W[u][s].
+\]
+\end{frame}
+
+\subsection{Método}
+
+\begin{frame}{Algoritmo principal}
+\begin{block}{Algoritmo: BranchBoundTSP}
+\small
+\textbf{Entrada:} matriz $W$ y ciudad inicial $s$.\\
+\textbf{Salida:} mejor ruta y costo mínimo.
+\vspace{1mm}
+\begin{enumerate}
+  \item Inicializar \texttt{mejorCosto} en $\infty$.
+  \item Crear el nodo raíz con ruta $[s]$, costo $g=0$ y pendientes $V-\{s\}$.
+  \item Calcular $LB$ del nodo raíz e insertarlo en $Q$.
+  \item Mientras $Q$ no esté vacía:
+  \begin{enumerate}
+    \item extraer el nodo con menor $LB$;
+    \item podarlo si $LB\ge \texttt{mejorCosto}$;
+    \item si es completo, cerrar el ciclo y actualizar;
+    \item si no, generar hijos agregando cada ciudad pendiente.
+  \end{enumerate}
+\end{enumerate}
+\end{block}
+\end{frame}
+
+\begin{frame}{Cálculo de cota y MST}
+\begin{block}{Algoritmo: CotaInferior}
+\small
+\begin{enumerate}
+  \item Si no quedan ciudades pendientes, retornar $g+W[u][s]$.
+  \item Calcular la menor salida desde $u$ hacia $U$.
+  \item Calcular $MST(U)$ con una versión simple de Prim.
+  \item Calcular el menor regreso desde $U$ hacia $s$.
+  \item Sumar los cuatro componentes.
+\end{enumerate}
+\end{block}
+\begin{exampleblock}{Algoritmo: MST(U) por Prim simple}
+\small
+\begin{enumerate}
+  \item Elegir una ciudad inicial de $U$.
+  \item Mientras falten ciudades por conectar, elegir la arista mínima entre conectadas y no conectadas.
+  \item Acumular el costo y agregar la nueva ciudad.
+\end{enumerate}
+\end{exampleblock}
+\end{frame}
+
+\subsection{Ejemplo aplicativo}
+
+\begin{frame}{Ejemplo aplicativo: nodo raíz y primera expansión}
+\scriptsize
+\begin{block}{Datos}
+Matriz de costos con ciudades $A,B,C,D$ e inicio $s=A$. En el nodo raíz: ruta $[A]$, $U=\{B,C,D\}$ y $g=0$.
+\end{block}
+\[
+LB=0+\min\{10,15,20\}+MST(\{B,C,D\})+\min\{10,15,20\}.
+\]
+Como $MST(\{B,C,D\})=25+30=55$:
+\[
+LB=0+10+55+10=75.
+\]
+\begin{table}
+\centering
+\caption{Hijos generados desde $A$.}
+\begin{tabular}{lrrl}
+\toprule
+\textbf{Ruta parcial} & \textbf{$g$} & \textbf{$LB$} & \textbf{Acción} \\
+\midrule
+A--B & 10 & 80 & insertar \\
+A--C & 15 & 80 & insertar \\
+A--D & 20 & 90 & insertar \\
+\bottomrule
+\end{tabular}
+\end{table}
+\end{frame}
+
+\begin{frame}{Ejemplo aplicativo: solución y poda}
+\scriptsize
+\begin{block}{Primera solución completa}
+Se expande $A--B--D$ y queda pendiente $C$:
+\[
+g=10+25+30=65,
+\qquad \text{costo total}=65+15=80.
+\]
+Entonces:
+\[
+\texttt{mejorCosto}=80,
+\qquad \texttt{mejorRuta}=A\to B\to D\to C\to A.
+\]
+\end{block}
+\begin{table}
+\centering
+\caption{Poda después de encontrar costo 80.}
+\begin{tabular}{lrl}
+\toprule
+\textbf{Ruta parcial} & \textbf{Cota} & \textbf{Decisión} \\
+\midrule
+A--C--D & 80 & se poda porque no mejora \\
+A--D & 90 & se poda \\
+A--B--C & 95 & se poda \\
+A--C--B & 95 & se poda \\
+\bottomrule
+\end{tabular}
+\end{table}
+\end{frame}
+
+\subsection{Complejidad}
+
+\begin{frame}{Complejidad y discusión}
+\footnotesize
+\begin{block}{Costo dominante}
+En el peor caso puede explorarse una cantidad factorial de rutas, $O(n!)$. Para cada nodo, los mínimos cuestan $O(n)$ y el MST con matriz densa cuesta $O(n^2)$.
+\end{block}
+\begin{block}{Tiempo y espacio}
+\[
+T(n)=O(n^2\cdot n!),\qquad S(n)=O(n\cdot n!).
+\]
+La cola de prioridad puede almacenar muchas rutas parciales, y cada nodo guarda una ruta y un conjunto de pendientes.
+\end{block}
+\begin{alertblock}{Conclusión}
+Branch \& Bound no vuelve polinomial al TSP, pero puede reducir mucho la búsqueda práctica si la cota es ajustada.
+\end{alertblock}
+\end{frame}
